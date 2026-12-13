@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2B2C 电商 · 售后运营台</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e6e8ee; --muted:#8b93a7; --accent:#4f8cff; --accent2:#2f6ae0;
+    --ok:#37b26c; --warn:#e0a63a; --bad:#e05a5a; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  header{padding:16px 20px;border-bottom:1px solid var(--line);
+         display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
+  .tabs{display:flex;gap:6px;margin-left:auto}
+  .tab{padding:6px 14px;border-radius:999px;border:1px solid var(--line);
+       background:transparent;color:var(--muted);cursor:pointer;font-size:13px}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{padding:18px 20px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  section h2{font-size:13px;margin:0 0 12px;color:var(--muted);font-weight:600;
+             text-transform:uppercase;letter-spacing:.6px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  tr:last-child td{border-bottom:none}
+  input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+               border-radius:6px;padding:6px 9px;font-size:13px;width:100%}
+  input:focus,select:focus{outline:none;border-color:var(--accent)}
+  button{background:var(--accent);border:none;color:#fff;border-radius:6px;
+         padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+  button:hover{background:var(--accent2)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  button.ghost:hover{border-color:var(--accent);color:var(--text)}
+  button.sm{padding:4px 9px;font-size:12px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row > *{flex:0 0 auto}
+  .row .grow{flex:1 1 140px}
+  .muted{color:var(--muted)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;
+       background:var(--panel2);border:1px solid var(--line)}
+  .tag.ok{color:var(--ok);border-color:#255f42}
+  .tag.warn{color:var(--warn);border-color:#5c4a20}
+  .tag.bad{color:var(--bad);border-color:#5c2a2a}
+  #log{font:12px/1.55 ui-monospace,Consolas,monospace;color:var(--muted);
+       max-height:260px;overflow:auto;white-space:pre-wrap;margin:0}
+  .toast{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:9}
+  .toast div{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+             padding:9px 14px;border-radius:6px;font-size:13px;max-width:380px;
+             box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .toast div.err{border-left-color:var(--bad)}
+  .toast div.ok{border-left-color:var(--ok)}
+  .hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>B2B2C 电商 · 售后运营台</h1>
+  <span class="tag" id="envTag">--</span>
+  <div class="tabs">
+    <a class="tab" href="/ui/shop/" style="text-decoration:none">C 端商城 →</a>
+    <a class="tab" href="/ui/admin/" style="text-decoration:none">平台后台 →</a>
+    <button class="tab active" data-role="buyer">买家</button>
+    <button class="tab" data-role="merchant">商家</button>
+  </div>
+</header>
+
+<main>
+  <!-- ================= 买家 ================= -->
+  <div id="buyerPane" class="contents">
+    <section>
+      <h2>1. 商品与下单</h2>
+      <div class="row" style="margin-bottom:10px">
+        <input class="grow" id="buyerId" value="1001" placeholder="买家 ID">
+        <button class="ghost sm" onclick="loadSkus()">刷新商品</button>
+      </div>
+      <table><thead><tr><th>SKU</th><th>商品</th><th>价格</th><th>可售</th><th style="width:110px">下单</th></tr></thead>
+        <tbody id="skuRows"><tr><td colspan="5" class="muted">点"刷新商品"加载</td></tr></tbody></table>
+      <p class="hint">下单使用内置收货地址（示例数据），下单后到"我的订单"支付。</p>
+      <div class="row" style="margin-top:10px">
+        <input class="grow" id="orderNoInput" placeholder="订单号，如 PO2026...">
+        <button onclick="loadOrder()">查订单</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. 我的订单</h2>
+      <div id="orderBox" class="muted">还没有查询订单</div>
+    </section>
+
+    <section>
+      <h2>3. 申请售后</h2>
+      <div class="row">
+        <select id="asType" class="grow">
+          <option value="1">仅退款（不动货）</option>
+          <option value="2">退货退款（货回仓）</option>
+          <option value="3">换货（旧件回仓 + 新件出库）</option>
+        </select>
+        <input id="asQty" type="number" min="1" value="1" style="width:80px" title="件数">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="asSubNo" class="grow" placeholder="子单号（如 PO...-1）">
+        <input id="asSku" type="number" style="width:110px" placeholder="原 SKU">
+      </div>
+      <div class="row" style="margin-top:8px" id="exchangeRow">
+        <input id="asNewSku" type="number" style="width:130px" placeholder="换货目标 SKU">
+        <span class="muted" style="font-size:12px">换货须同价，件数一致</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button onclick="applyAfterSale()">提交申请</button>
+        <button class="ghost" onclick="loadMyAfterSales()">刷新我的售后</button>
+      </div>
+      <table style="margin-top:10px"><thead><tr><th>工单</th><th>类型</th><th>状态</th><th>金额</th><th></th></tr></thead>
+        <tbody id="asRows"><tr><td colspan="5" class="muted">还没有售后记录</td></tr></tbody></table>
+    </section>
+  </div>
+
+  <!-- ================= 商家 ================= -->
+  <div id="merchantPane" class="contents hidden">
+    <section>
+      <h2>1. 商家登录</h2>
+      <div class="row">
+        <input id="mUser" class="grow" value="m001" placeholder="账号">
+        <input id="mPass" class="grow" value="m001123" type="password" placeholder="密码">
+        <button onclick="merchantLogin()">登录</button>
+      </div>
+      <p class="hint" id="loginHint">种子账号 m001 / m001123（登录后 token 只存在内存里）</p>
+    </section>
+
+    <section>
+      <h2>2. 待处理订单</h2>
+      <div class="row" style="margin-bottom:8px">
+        <select id="mOrderStatus" class="grow">
+          <option value="PAID">已支付（待接单）</option>
+          <option value="20">已接单（待发货）</option>
+          <option value="">全部</option>
+        </select>
+        <button class="ghost sm" onclick="loadMerchantOrders()">刷新</button>
+      </div>
+      <table><thead><tr><th>子单</th><th>状态</th><th>金额</th><th style="width:150px">操作</th></tr></thead>
+        <tbody id="mOrderRows"><tr><td colspan="4" class="muted">登录后加载</td></tr></tbody></table>
+    </section>
+
+    <section>
+      <h2>3. 售后工单</h2>
+      <div class="row" style="margin-bottom:8px">
+        <button class="ghost sm" onclick="loadMerchantAfterSales()">刷新</button>
+        <span class="muted" style="font-size:12px">同意 → 仅退款立即退钱；退货退款/换货等买家寄回</span>
+      </div>
+      <table><thead><tr><th>工单</th><th>类型</th><th>状态</th><th style="width:210px">操作</th></tr></thead>
+        <tbody id="mAsRows"><tr><td colspan="4" class="muted">登录后加载</td></tr></tbody></table>
+    </section>
+  </div>
+
+  <section style="grid-column:1/-1">
+    <h2>请求日志</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "/api/v1";
+const ADDRESS = {receiver_name:"张三", phone:"13700137000", province:"江苏省",
+                 city:"南京市", district:"鼓楼区", detail:"中山路 8 号"};
+let token = "";
+let lastOrder = null;
+
+/* ---------------- 基础设施 ---------------- */
+function log(line){
+  const el = document.getElementById("log");
+  el.textContent += line + "\n";
+  el.scrollTop = el.scrollHeight;
+}
+function toast(msg, kind){
+  const box = document.getElementById("toast");
+  const d = document.createElement("div");
+  d.className = kind || "";
+  d.textContent = msg;
+  box.appendChild(d);
+  setTimeout(()=>d.remove(), 4200);
+}
+async function call(method, path, body, opts){
+  opts = opts || {};
+  const headers = {"Content-Type":"application/json"};
+  if (opts.buyerId) headers["X-Buyer-Id"] = String(opts.buyerId);
+  if (token) headers["Authorization"] = "Bearer " + token;
+  const t0 = performance.now();
+  let res, data;
+  try{
+    res = await fetch(API + path, {method, headers,
+      body: body === undefined ? undefined : JSON.stringify(body)});
+    data = await res.json();
+  }catch(e){
+    log(`✗ ${method} ${path} 网络错误 ${e}`);
+    toast("网络错误：" + e, "err");
+    throw e;
+  }
+  const ms = Math.round(performance.now() - t0);
+  log(`${res.ok ? "✓" : "✗"} ${method} ${path} → ${res.status} ${ms}ms`);
+  if(!res.ok || data.code !== 0){
+    toast((data && data.msg) || ("HTTP " + res.status), "err");
+    throw new Error((data && data.msg) || res.status);
+  }
+  return data.data;
+}
+const money = c => "¥" + (Number(c) / 100).toFixed(2);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function tagOf(status, name){
+  const warn = [10,20,30,45,40], ok = [50,60], bad = [70];
+  const cls = ok.includes(status) ? "ok" : bad.includes(status) ? "bad" : "warn";
+  return `<span class="tag ${cls}">${esc(name || status)}</span>`;
+}
+
+/* ---------------- 买家 ---------------- */
+async function loadSkus(){
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  const list = await call("GET", "/skus", undefined, {buyerId});
+  const rows = document.getElementById("skuRows");
+  const sellable = list.filter(s => (s.available ?? 0) > 0);
+  if(!sellable.length){ rows.innerHTML = `<tr><td colspan="5" class="muted">没有可售商品，先跑 scripts/seed.py</td></tr>`; return; }
+  rows.innerHTML = sellable.slice(0, 8).map(s => `
+    <tr>
+      <td>${s.sku_id}</td>
+      <td>${esc(s.title || s.sku_no)}<div class="muted" style="font-size:12px">${esc(s.spec_text||"")}</div></td>
+      <td>${money(s.price)}</td>
+      <td>${s.available}</td>
+      <td><button class="sm" onclick="placeOrder(${s.sku_id})">买 1 件</button></td>
+    </tr>`).join("");
+}
+async function placeOrder(skuId){
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  const order = await call("POST", "/orders",
+    {items:[{sku_id:skuId, qty:1}], address:ADDRESS}, {buyerId});
+  lastOrder = order;
+  document.getElementById("orderNoInput").value = order.order_no;
+  toast("下单成功 " + order.order_no, "ok");
+  renderOrder(order);
+}
+async function loadOrder(){
+  const no = document.getElementById("orderNoInput").value.trim();
+  if(!no) return toast("先填订单号", "err");
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  renderOrder(await call("GET", "/orders/" + encodeURIComponent(no), undefined, {buyerId}));
+}
+function renderOrder(o){
+  lastOrder = o;
+  const subs = o.sub_orders || [];
+  const body = subs.map(s => `
+    <tr>
+      <td>${esc(s.sub_order_no)}</td>
+      <td>${tagOf(s.status, s.status_name)}</td>
+      <td>${money(s.pay_amount)}</td>
+      <td class="muted" style="font-size:12px">${esc(s.merchant_id)}</td>
+      <td><button class="sm ghost" onclick="useSub('${esc(s.sub_order_no)}')">填到售后</button></td>
+    </tr>`).join("");
+  document.getElementById("orderBox").innerHTML = `
+    <div class="row" style="margin-bottom:8px">
+      <span class="tag">${esc(o.order_no)}</span>
+      ${tagOf(o.status, o.status_name)}
+      <span class="muted">实付 ${money(o.pay_amount)}</span>
+      <span style="margin-left:auto"></span>
+      ${o.status === 10 ? `<button class="sm" onclick="payOrder('${esc(o.order_no)}')">模拟支付</button>
+        <button class="sm ghost" onclick="cancelOrder('${esc(o.order_no)}')">取消</button>` : ""}
+      ${[30, 40].includes(o.status) ? `<button class="sm" onclick="receiveOrder('${esc(o.order_no)}')">确认收货</button>` : ""}
+    </div>
+    <table><thead><tr><th>子单</th><th>状态</th><th>实付</th><th>商家</th><th></th></tr></thead>
+    <tbody>${body}</tbody></table>`;
+}
+function useSub(no){
+  document.getElementById("asSubNo").value = no;
+  const sub = (lastOrder.sub_orders || []).find(s => s.sub_order_no === no);
+  const items = (sub && (sub.items || [])) || [];
+  if(items.length) document.getElementById("asSku").value = items[0].sku_id;
+  toast("已填入子单 " + no);
+}
+async function payOrder(no){
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  await call("POST", `/orders/${encodeURIComponent(no)}/pay-mock`, {}, {buyerId});
+  toast("支付成功", "ok");
+  loadOrder();
+}
+async function cancelOrder(no){
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  await call("POST", `/orders/${encodeURIComponent(no)}/cancel`, {reason:"不想要了"}, {buyerId});
+  toast("已取消", "ok");
+  loadOrder();
+}
+async function receiveOrder(no){
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  await call("POST", `/orders/${encodeURIComponent(no)}/receive`, {}, {buyerId});
+  toast("已确认收货", "ok");
+  loadOrder();
+}
+
+/* ---------------- 售后 ---------------- */
+async function applyAfterSale(){
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  const type = Number(document.getElementById("asType").value);
+  const qty = Number(document.getElementById("asQty").value) || 1;
+  const sub = document.getElementById("asSubNo").value.trim();
+  const sku = Number(document.getElementById("asSku").value);
+  if(!sub || !sku) return toast("请填子单号与原 SKU", "err");
+  const body = {sub_order_no:sub, type, items:[{sku_id:sku, qty}], reason_code:"质量问题"};
+  if(type === 3){
+    const newSku = Number(document.getElementById("asNewSku").value);
+    if(!newSku) return toast("换货要填目标 SKU", "err");
+    body.exchange_sku_id = newSku;
+    body.exchange_qty = qty;
+  }
+  const vo = await call("POST", "/after-sales", body, {buyerId});
+  toast("售后已提交 " + vo.after_sale_no, "ok");
+  loadMyAfterSales();
+}
+async function loadMyAfterSales(){
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  const data = await call("GET", "/after-sales?size=10", undefined, {buyerId});
+  const rows = document.getElementById("asRows");
+  if(!data.list.length){ rows.innerHTML = `<tr><td colspan="5" class="muted">还没有售后记录</td></tr>`; return; }
+  rows.innerHTML = data.list.map(t => `
+    <tr>
+      <td>${esc(t.after_sale_no)}<div class="muted" style="font-size:12px">${esc(t.sub_order_no)}</div></td>
+      <td>${esc(t.type_name)}</td>
+      <td>${tagOf(t.status, t.status_name)}</td>
+      <td>${money(t.apply_amount)}${t.refund_amount ? `<div class="muted" style="font-size:12px">已退 ${money(t.refund_amount)}</div>` : ""}</td>
+      <td>${t.cancellable ? `<button class="sm ghost" onclick="cancelAs('${esc(t.after_sale_no)}')">撤销</button>` : ""}
+          ${t.status === 20 ? `<button class="sm" onclick="submitReturn('${esc(t.after_sale_no)}')">填退货物流</button>` : ""}</td>
+    </tr>`).join("");
+}
+async function cancelAs(no){
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  await call("POST", `/after-sales/${encodeURIComponent(no)}/cancel`, {}, {buyerId});
+  toast("已撤销", "ok"); loadMyAfterSales();
+}
+async function submitReturn(no){
+  const buyerId = document.getElementById("buyerId").value.trim() || "1001";
+  await call("POST", `/after-sales/${encodeURIComponent(no)}/return`,
+    {company:"顺丰", return_no:"SF" + Date.now().toString().slice(-8)}, {buyerId});
+  toast("已填写退货物流", "ok"); loadMyAfterSales();
+}
+
+/* ---------------- 商家 ---------------- */
+async function merchantLogin(){
+  const username = document.getElementById("mUser").value.trim();
+  const password = document.getElementById("mPass").value;
+  const data = await call("POST", "/merchant/auth/login", {username, password});
+  token = data.token;
+  document.getElementById("loginHint").textContent =
+    `已登录：${data.merchant && data.merchant.name ? data.merchant.name : username}（merchant_id=${data.merchant ? data.merchant.id : "-"}）`;
+  toast("登录成功", "ok");
+  loadMerchantOrders(); loadMerchantAfterSales();
+}
+async function loadMerchantOrders(){
+  if(!token) return toast("先登录", "err");
+  const st = document.getElementById("mOrderStatus").value;
+  const data = await call("GET", "/merchant/orders?size=10" + (st ? "&status=" + encodeURIComponent(st) : ""));
+  const rows = document.getElementById("mOrderRows");
+  const list = data.list || [];
+  if(!list.length){ rows.innerHTML = `<tr><td colspan="4" class="muted">没有待处理订单</td></tr>`; return; }
+  rows.innerHTML = list.map(s => `
+    <tr>
+      <td>${esc(s.sub_order_no)}</td>
+      <td>${tagOf(s.status, s.status_name)}</td>
+      <td>${money(s.pay_amount)}</td>
+      <td>
+        ${s.status === 20 ? `<button class="sm" onclick="mConfirm('${esc(s.sub_order_no)}')">接单</button>` : ""}
+        ${s.status === 30 ? `<button class="sm" onclick="mShip('${esc(s.sub_order_no)}')">发货</button>` : ""}
+        ${s.status === 40 ? `<span class="muted" style="font-size:12px">已发货</span>` : ""}
+      </td>
+    </tr>`).join("");
+}
+async function mConfirm(no){
+  await call("POST", `/merchant/orders/${encodeURIComponent(no)}/confirm`, {});
+  toast("已接单", "ok"); loadMerchantOrders();
+}
+async function mShip(no){
+  await call("POST", `/merchant/orders/${encodeURIComponent(no)}/ship`,
+    {express_company:"顺丰", tracking_no:"SF" + Date.now().toString().slice(-10)});
+  toast("已发货", "ok"); loadMerchantOrders();
+}
+async function loadMerchantAfterSales(){
+  if(!token) return toast("先登录", "err");
+  const data = await call("GET", "/merchant/after-sales?size=10");
+  const rows = document.getElementById("mAsRows");
+  const list = data.list || [];
+  if(!list.length){ rows.innerHTML = `<tr><td colspan="4" class="muted">没有售后工单</td></tr>`; return; }
+  rows.innerHTML = list.map(t => {
+    const no = esc(t.after_sale_no);
+    const isExchange = t.type === 3;
+    let ops = "";
+    if(t.status === 10){
+      ops = `<button class="sm" onclick="mAudit('${no}',true)">同意</button>
+             <button class="sm ghost" onclick="mAudit('${no}',false)">驳回</button>`;
+    }else if(t.status === 30){
+      ops = `<button class="sm" onclick="mReceive('${no}')">确认收到${isExchange ? "旧件" : "退货"}</button>`;
+    }else if(t.status === 45){
+      ops = `<button class="sm" onclick="mShipExchange('${no}')">发出新件</button>`;
+    }
+    const extra = isExchange
+      ? `<div class="muted" style="font-size:12px">换 SKU ${t.exchange_sku_id} × ${t.exchange_qty}</div>` : "";
+    return `<tr><td>${no}${extra}</td><td>${esc(t.type_name)}</td>
+      <td>${tagOf(t.status, t.status_name)}</td><td>${ops}</td></tr>`;
+  }).join("");
+}
+async function mAudit(no, approve){
+  if(approve){
+    await call("POST", `/merchant/after-sales/${encodeURIComponent(no)}/approve`, {});
+  }else{
+    await call("POST", `/merchant/after-sales/${encodeURIComponent(no)}/reject`,
+      {reject_reason:"不符合售后条件"});
+  }
+  toast(approve ? "已同意" : "已驳回", "ok");
+  loadMerchantAfterSales(); loadMerchantOrders();
+}
+async function mReceive(no){
+  await call("POST", `/merchant/after-sales/${encodeURIComponent(no)}/confirm-return`,
+    {accepted:true});
+  toast("已确认收到", "ok"); loadMerchantAfterSales();
+}
+async function mShipExchange(no){
+  await call("POST", `/merchant/after-sales/${encodeURIComponent(no)}/ship-exchange`,
+    {express_company:"顺丰", tracking_no:"EX" + Date.now().toString().slice(-10)});
+  toast("已发出换货新件", "ok"); loadMerchantAfterSales();
+}
+
+/* ---------------- 初始化 ---------------- */
+document.querySelectorAll(".tab[data-role]").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab[data-role]").forEach(b => b.classList.toggle("active", b === btn));
+    const isBuyer = btn.dataset.role === "buyer";
+    document.getElementById("buyerPane").classList.toggle("hidden", !isBuyer);
+    document.getElementById("merchantPane").classList.toggle("hidden", isBuyer);
+  };
+});
+document.getElementById("asType").onchange = e => {
+  document.getElementById("exchangeRow").classList.toggle("hidden", e.target.value !== "3");
+};
+document.getElementById("exchangeRow").classList.add("hidden");
+(async () => {
+  try{
+    const h = await call("GET", "/health");
+    document.getElementById("envTag").textContent = `${h.repo} · ${h.status}`;
+  }catch(e){ /* 健康检查失败不阻塞页面 */ }
+  loadSkus().catch(()=>{});
+})();
+</script>
+</body>
+</html>

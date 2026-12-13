@@ -1,0 +1,24 @@
+# 后端依赖（已在本机 Python 3.13 + Windows 实测安装并运行通过）
+# 安装：pip install -r requirements.txt
+# 国内镜像：pip install -i https://mirrors.aliyun.com/pypi/simple/ -r requirements.txt
+
+# --- Web ---
+fastapi==0.167.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
+
+# --- 数据库 ---
+sqlalchemy==2.1.10
+PyMySQL==1.2.4          # 同步驱动，配合 def 路由走线程池
+alembic==1.20.1         # 迁移（P1 起用；当前 DDL 由 scripts/db_init.py 执行）
+
+# --- 配置与校验 ---
+pydantic==2.14.4
+pydantic-settings==2.16.4
+
+# --- 缓存（P2 秒杀才刚需，缺失不影响 P0/P1）---
+redis==8.2.0
+
+# --- 其他 ---
+PyJWT==2.15.1
+httpx==0.29.0           # 压测脚本与 TestClient

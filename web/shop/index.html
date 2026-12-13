@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2B2C 商城 · C 端</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e6e8ee; --muted:#8b93a7; --accent:#4f8cff; --accent2:#2f6ae0;
+    --ok:#37b26c; --warn:#e0a63a; --bad:#e05a5a; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  a{color:inherit;text-decoration:none}
+  header{position:sticky;top:0;z-index:5;background:rgba(15,17,21,.94);
+         backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+         padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px;white-space:nowrap}
+  h1 span{color:var(--accent)}
+  .nav{display:flex;gap:4px;margin-left:auto;align-items:center;flex-wrap:wrap}
+  .nav a{padding:6px 12px;border-radius:999px;font-size:13px;color:var(--muted);cursor:pointer}
+  .nav a:hover{color:var(--text);background:var(--panel2)}
+  .nav a.active{background:var(--accent);color:#fff}
+  .badge{display:inline-block;min-width:17px;height:17px;line-height:17px;padding:0 4px;
+         border-radius:9px;background:var(--bad);color:#fff;font-size:11px;text-align:center;
+         margin-left:5px;vertical-align:1px}
+  main{max-width:1180px;margin:0 auto;padding:20px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+         padding:16px 18px;margin-bottom:16px}
+  .panel h2{font-size:13px;margin:0 0 12px;color:var(--muted);font-weight:600;
+            text-transform:uppercase;letter-spacing:.6px}
+  input,select,textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+         border-radius:6px;padding:7px 10px;font-size:13px;width:100%;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  button{background:var(--accent);border:none;color:#fff;border-radius:6px;
+         padding:7px 14px;font-size:13px;cursor:pointer;white-space:nowrap;font-family:inherit}
+  button:hover{background:var(--accent2)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  button.ghost:hover{border-color:var(--accent);color:var(--text)}
+  button.sm{padding:4px 10px;font-size:12px}
+  button.danger{background:transparent;border:1px solid #5c2a2a;color:var(--bad)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row > *{flex:0 0 auto}
+  .row .grow{flex:1 1 180px}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;
+       background:var(--panel2);border:1px solid var(--line)}
+  .tag.ok{color:var(--ok);border-color:#255f42}
+  .tag.warn{color:var(--warn);border-color:#5c4a20}
+  .tag.bad{color:var(--bad);border-color:#5c2a2a}
+  .cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .cats a{padding:6px 13px;border-radius:999px;border:1px solid var(--line);
+          font-size:13px;color:var(--muted);cursor:pointer}
+  .cats a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+        overflow:hidden;cursor:pointer;transition:border-color .15s,transform .15s}
+  .card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .thumb{height:150px;display:flex;align-items:center;justify-content:center;
+         background:#fff}
+  .card .body{padding:10px 12px}
+  .card .title{font-size:13px;height:38px;overflow:hidden;line-height:1.45}
+  .price{color:var(--bad);font-size:17px;font-weight:600}
+  .price small{font-size:12px;font-weight:400;color:var(--muted);margin-left:4px}
+  /* 商品图是白底棚拍方图，用 contain 才不会被裁掉杯柄/耳机头梁 */
+  .thumb img{width:100%;height:100%;object-fit:contain}
+  .thumb .ph{font-size:26px;color:#39415a;letter-spacing:2px}
+  .mini{width:48px;height:48px;border-radius:6px;object-fit:contain;
+        background:#fff;border:1px solid var(--line);flex:0 0 auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  tr:last-child td{border-bottom:none}
+  .qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .qty button{background:var(--panel2);border-radius:0;padding:3px 9px;color:var(--muted)}
+  .qty span{min-width:34px;text-align:center;font-size:13px}
+  .skus{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+  .skus a{padding:7px 14px;border:1px solid var(--line);border-radius:6px;
+          font-size:13px;cursor:pointer;color:var(--muted)}
+  .skus a.on{border-color:var(--accent);color:var(--text);background:var(--panel2)}
+  .skus a.off{opacity:.4;cursor:not-allowed;text-decoration:line-through}
+  .detail{display:grid;grid-template-columns:minmax(240px,360px) 1fr;gap:22px}
+  @media(max-width:720px){.detail{grid-template-columns:1fr}}
+  .bigthumb{height:300px;border-radius:var(--radius);overflow:hidden;
+            background:#fff;display:flex;align-items:center;justify-content:center}
+  .bigthumb img{width:100%;height:100%;object-fit:contain}
+  .bigthumb .ph{font-size:52px;color:#39415a;letter-spacing:3px}
+  .sum{display:flex;justify-content:space-between;padding:6px 0;font-size:13px}
+  .sum.total{border-top:1px solid var(--line);margin-top:8px;padding-top:10px;font-size:15px}
+  .sum.total .price{font-size:20px}
+  .empty{padding:36px 0;text-align:center;color:var(--muted);font-size:13px}
+  .toast{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+  .toast div{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+             padding:9px 14px;border-radius:6px;font-size:13px;max-width:380px;
+             box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .toast div.err{border-left-color:var(--bad)}
+  .toast div.ok{border-left-color:var(--ok)}
+  .steps{display:flex;gap:0;margin:0 0 16px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .steps div{padding:6px 14px 6px 22px;position:relative;background:var(--panel2);
+             clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+  .steps div.on{background:var(--accent);color:#fff}
+  .steps div:first-child{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%)}
+  .addr{border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;
+        margin-bottom:8px;font-size:13px}
+  .addr.on{border-color:var(--accent);background:var(--panel2)}
+  .addr b{font-weight:600;margin-right:8px}
+  .log{font:12px/1.55 ui-monospace,Consolas,monospace;color:var(--muted);
+       max-height:150px;overflow:auto;white-space:pre-wrap;margin:0}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>B2B2C <span>商城</span></h1>
+  <div class="nav">
+    <a data-nav="home">首页</a>
+    <a data-nav="cart">购物车<i class="badge hidden" id="cartBadge">0</i></a>
+    <a data-nav="orders">我的订单</a>
+    <a data-nav="me" class="muted" id="buyerTag" title="点击修改买家 ID">买家 --</a>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<section class="panel" style="max-width:1180px;margin:0 auto 30px">
+  <h2>请求日志（真实 HTTP 调用）</h2>
+  <pre class="log" id="log"></pre>
+</section>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+/* =========================================================================
+   公共：请求、格式化、提示
+   ========================================================================= */
+const API = "/api/v1";
+const logEl = document.getElementById("log");
+const toastBox = document.getElementById("toastBox");
+let buyerId = Number(localStorage.getItem("buyerId") || 810001);
+
+const money = c => "¥" + (Number(c || 0) / 100).toFixed(2);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+function log(line){
+  logEl.textContent = (line + "\n" + logEl.textContent).split("\n").slice(0, 60).join("\n");
+}
+function toast(msg, kind){
+  const d = document.createElement("div");
+  d.className = kind || "";
+  d.textContent = msg;
+  toastBox.appendChild(d);
+  setTimeout(() => d.remove(), 3200);
+}
+
+/** 统一请求。401/403/409 的 msg 由后端给，前端原样展示，不自己编文案。 */
+async function call(method, path, body, opts){
+  const o = opts || {};
+  const t0 = performance.now();
+  const headers = {"Content-Type": "application/json"};
+  if (o.token) headers["Authorization"] = "Bearer " + o.token;
+  if (o.buyer !== false) headers["X-Buyer-Id"] = String(buyerId);
+
+  let res, data;
+  try{
+    res = await fetch(API + path, {
+      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    data = await res.json();
+  }catch(e){
+    log(`✗ ${method} ${path} 网络错误 ${e}`);
+    toast("网络错误：" + e, "err");
+    throw e;
+  }
+  const ms = Math.round(performance.now() - t0);
+  log(`${res.ok ? "✓" : "✗"} ${method} ${path} → ${res.status} ${ms}ms`);
+  if(!res.ok || data.code !== 0){
+    const msg = (data && data.msg) || ("HTTP " + res.status);
+    toast(msg, "err");
+    throw new Error(msg);
+  }
+  return data.data;
+}
+
+// 子单状态中文名。父单没有"已收货"，子单有，两边不能共用一张表
+const SUB_CN = {10: "待支付", 20: "已支付", 30: "商家已接单", 40: "已发货",
+                50: "已收货", 60: "已完成", 70: "已取消", 80: "退款中",
+                90: "已退款", 100: "部分退款"};
+
+function tagOf(status, name){
+  // 按文案上色，不按状态码：父单 60 是「已取消」，子单 60 是「已完成」，
+  // 同一套码表会给「已取消」上成绿色
+  const n = String(name || status);
+  let cls = "warn";
+  if(/取消|停用|驳回|失效|售罄|已退款|部分退款/.test(n)) cls = "bad";
+  else if(/完成|收货/.test(n)) cls = "ok";
+  return `<span class="tag ${cls}">${esc(n)}</span>`;
+}
+
+/* =========================================================================
+   路由：hash 路由，零依赖。刷新后停在原页面，便于对着接口排错
+   ========================================================================= */
+const routes = [
+  [/^\/?$/,                    viewHome],
+  [/^\/p\/(\d+)$/,             viewProduct],
+  [/^\/cart$/,                 viewCart],
+  [/^\/checkout$/,             viewCheckout],
+  [/^\/orders$/,               viewOrders],
+  [/^\/order\/([\w-]+)$/,      viewOrderDetail],
+  [/^\/aftersale\/([\w-]+)$/,  viewAfterSaleApply],
+];
+
+function go(path){ location.hash = "#" + path; }
+
+async function render(){
+  const path = (location.hash || "#/").slice(1);
+  document.querySelectorAll(".nav a").forEach(a => a.classList.remove("active"));
+  for(const [re, fn] of routes){
+    const m = path.match(re);
+    if(m){ await fn(...m.slice(1)); return; }
+  }
+  $("app").innerHTML = `<div class="panel"><div class="empty">页面不存在：${esc(path)}</div></div>`;
+}
+window.addEventListener("hashchange", () => { render().catch(()=>{}); });
+
+/* =========================================================================
+   首页：类目 + 商品网格
+   ========================================================================= */
+let state = {categoryId: 0, keyword: "", sort: "default", page: 1};
+
+async function viewHome(){
+  const cats = await call("GET", "/categories", undefined, {buyer: false});
+  const roots = cats.filter(c => c.parent_id === 0);
+  // 只有选中一级类目时才展开它的子类目。
+  // 原来写成 c.parent_id === state.categoryId，"全部"(0) 会把所有一级类目
+  // 再渲染一遍，页面上就出现两排一模一样的类目。
+  const children = state.categoryId
+    ? cats.filter(c => c.parent_id === state.categoryId) : [];
+
+  $("app").innerHTML = `
+    <div class="panel">
+      <div class="row" style="margin-bottom:14px">
+        <input class="grow" id="kw" placeholder="搜商品名，回车搜索" value="${esc(state.keyword)}">
+        <select id="sort" style="width:150px">
+          <option value="default">综合排序</option>
+          <option value="sales">销量优先</option>
+          <option value="new">最新上架</option>
+          <option value="price_asc">价格从低到高</option>
+          <option value="price_desc">价格从高到低</option>
+        </select>
+        <button onclick="doSearch()">搜索</button>
+      </div>
+      <div class="cats" id="cats">
+        <a class="${state.categoryId === 0 ? "on" : ""}" onclick="pickCat(0)">全部</a>
+        ${roots.map(c => `<a class="${state.categoryId === c.id ? "on" : ""}"
+            onclick="pickCat(${c.id})">${esc(c.name)}<span class="muted small"> ${c.spu_count}</span></a>`).join("")}
+      </div>
+      ${children.length ? `<div class="cats" style="margin-top:-6px">
+        ${children.map(c => `<a class="${state.categoryId === c.id ? "on" : ""}"
+            onclick="pickCat(${c.id})">${esc(c.name)}<span class="muted small"> ${c.spu_count}</span></a>`).join("")}
+      </div>` : ""}
+      <div id="productGrid" class="grid"><div class="empty">加载中…</div></div>
+      <div class="row" style="justify-content:center;margin-top:16px" id="pager"></div>
+    </div>`;
+
+  $("sort").value = state.sort;
+  $("kw").addEventListener("keydown", e => { if(e.key === "Enter") doSearch(); });
+  $("sort").addEventListener("change", e => { state.sort = e.target.value; state.page = 1; loadProducts(); });
+  await loadProducts();
+}
+
+function pickCat(id){
+  state.categoryId = id;
+  state.page = 1;
+  render().catch(()=>{});
+}
+function doSearch(){
+  state.keyword = $("kw").value.trim();
+  state.page = 1;
+  loadProducts();
+}
+
+async function loadProducts(){
+  const q = new URLSearchParams({sort: state.sort, page: state.page, size: 12});
+  if(state.keyword) q.set("keyword", state.keyword);
+  if(state.categoryId) q.set("category_id", state.categoryId);
+  const d = await call("GET", "/products?" + q.toString(), undefined, {buyer: false});
+
+  const grid = $("productGrid");
+  if(!d.items.length){
+    grid.innerHTML = `<div class="empty">没有符合条件的商品</div>`;
+  }else{
+    grid.innerHTML = d.items.map(p => `
+      <div class="card" onclick="go('/p/${p.spu_id}')">
+        <div class="thumb">${p.main_image
+          ? `<img src="${esc(p.main_image)}" alt="">`
+          : `<span class="ph">${esc((p.title || "?").slice(0, 2))}</span>`}</div>
+        <div class="body">
+          <div class="title">${esc(p.title)}</div>
+          <div class="muted small" style="margin:4px 0 6px">
+            ${esc(p.merchant_name)}${p.is_self && !p.merchant_name.includes("自营") ? " · 自营" : ""} · ${p.sku_count} 个规格
+          </div>
+          <div class="row">
+            <span class="price">${money(p.min_price)}</span>
+            <span class="muted small" style="margin-left:auto">库存 ${p.available}</span>
+          </div>
+        </div>
+      </div>`).join("");
+  }
+  $("pager").innerHTML = d.total <= d.size ? "" : `
+    <button class="ghost sm" ${state.page <= 1 ? "disabled" : ""} onclick="turn(-1)">上一页</button>
+    <span class="muted small" style="padding:0 10px">第 ${d.page} 页 / 共 ${d.total} 件</span>
+    <button class="ghost sm" ${!d.has_more ? "disabled" : ""} onclick="turn(1)">下一页</button>`;
+}
+function turn(delta){
+  state.page = Math.max(1, state.page + delta);
+  loadProducts();
+}
+
+/* =========================================================================
+   商品详情
+   ========================================================================= */
+async function viewProduct(spuId){
+  const p = await call("GET", "/products/" + spuId, undefined, {buyer: false});
+  const skus = p.skus || [];
+  const first = skus.find(s => s.enabled && s.available > 0) || skus[0] || null;
+  const pid = p.spu_id;
+
+  $("app").innerHTML = `
+    <div class="panel">
+      <div class="detail">
+        <div class="bigthumb">${p.main_image
+          ? `<img src="${esc(p.main_image)}" alt="">`
+          : `<span class="ph">${esc((p.title || "?").slice(0, 2))}</span>`}</div>
+        <div>
+          <h2 style="text-transform:none;font-size:20px;color:var(--text);letter-spacing:0;margin-bottom:6px">
+            ${esc(p.title)}</h2>
+          <div class="muted small" style="margin-bottom:12px">
+            ${esc(p.subtitle)} ${p.subtitle ? " · " : ""}${esc(p.merchant_name)}
+            ${p.is_self && !p.merchant_name.includes("自营") ? '<span class="tag ok" style="margin-left:6px">自营</span>' : ""}
+            ${p.on_sale ? "" : '<span class="tag bad" style="margin-left:6px">已下架</span>'}
+          </div>
+          <div id="priceLine" style="margin-bottom:6px"></div>
+          <div class="muted small">选择规格</div>
+          <div class="skus" id="skuList">
+            ${skus.map(s => `<a data-sku="${s.sku_id}"
+                class="${first && first.sku_id === s.sku_id ? "on" : ""} ${(!s.enabled || s.available <= 0) ? "off" : ""}"
+                onclick="pickSku(${s.sku_id})">${esc(s.spec || s.sku_no)}
+                <span class="muted small">${money(s.price)}${s.available <= 0 ? " 售罄" : ""}</span></a>`).join("")
+              || '<span class="muted small">该商品暂无规格</span>'}
+          </div>
+          <div class="row" style="margin:16px 0">
+            <span class="muted small">数量</span>
+            <div class="qty">
+              <button onclick="stepQty(-1)">−</button>
+              <span id="qtyVal">1</span>
+              <button onclick="stepQty(1)">+</button>
+            </div>
+            <span class="muted small" id="stockHint"></span>
+          </div>
+          <div class="row">
+            <button id="addCartBtn" onclick="addToCart(${pid})">加入购物车</button>
+            <button class="ghost" onclick="buyNow(${pid})">立即购买</button>
+          </div>
+          <p class="muted small" style="margin-top:14px">
+            价格与库存都是**实时**从服务端取的：购物车不存价格，
+            所以这里看到的数字就是下单时的数字（金额单位：分）。
+          </p>
+        </div>
+      </div>
+    </div>
+    ${p.detail ? `<div class="panel"><h2>商品详情</h2>
+      <div class="small" style="white-space:pre-wrap">${esc(p.detail)}</div></div>` : ""}`;
+
+  window.__product = {p, skus, cur: first ? first.sku_id : null, qty: 1};
+  paintPrice();
+}
+
+function pickSku(skuId){
+  const st = window.__product;
+  const s = st.skus.find(x => x.sku_id === skuId);
+  if(!s || !s.enabled || s.available <= 0) return toast("该规格不可购买", "err");
+  st.cur = skuId;
+  st.qty = 1;
+  document.querySelectorAll("#skuList a").forEach(a =>
+    a.classList.toggle("on", Number(a.dataset.sku) === skuId));
+  $("qtyVal").textContent = "1";
+  paintPrice();
+}
+function stepQty(delta){
+  const st = window.__product;
+  const s = st.skus.find(x => x.sku_id === st.cur);
+  if(!s) return;
+  const next = st.qty + delta;
+  if(next < 1) return;
+  if(next > s.available) return toast(`最多可买 ${s.available} 件`, "err");
+  st.qty = next;
+  $("qtyVal").textContent = String(next);
+  paintPrice();
+}
+function paintPrice(){
+  const st = window.__product;
+  const s = st.skus.find(x => x.sku_id === st.cur);
+  if(!s){ $("priceLine").innerHTML = ""; $("stockHint").textContent = ""; return; }
+  $("priceLine").innerHTML = `
+    <span class="price" style="font-size:26px">${money(s.price)}</span>
+    ${s.market_price > s.price ? `<span class="muted small"
+      style="text-decoration:line-through;margin-left:8px">${money(s.market_price)}</span>` : ""}
+    <span class="muted small" style="margin-left:10px">可售 ${s.available} 件</span>`;
+  $("stockHint").textContent = `小计 ${money(s.price * st.qty)}`;
+  $("addCartBtn").disabled = s.available <= 0;
+}
+
+async function addToCart(spuId){
+  const st = window.__product;
+  if(!st.cur) return toast("先选规格", "err");
+  await call("POST", "/cart", {sku_id: st.cur, qty: st.qty});
+  toast("已加入购物车", "ok");
+  refreshCartBadge();
+}
+async function buyNow(spuId){
+  const st = window.__product;
+  if(!st.cur) return toast("先选规格", "err");
+  await call("POST", "/cart", {sku_id: st.cur, qty: st.qty});
+  refreshCartBadge();
+  // 跳到购物车而不是直接结算：结算接口只认"购物车里勾选的商品"，
+  // 不接收客户端再传一份 items。这样"立即购买"和"加购后结算"
+  // 走的是同一条路径，不会出现两套下单逻辑算出两个金额。
+  toast("已加入购物车，确认数量后结算", "ok");
+  go("/cart");
+}
+
+/* =========================================================================
+   购物车
+   ========================================================================= */
+async function viewCart(){
+  const d = await call("GET", "/cart");
+
+  // 按商家分组：结算会按商家拆成多个子单，购物车就得先让用户看见
+  // "这几件会被拆成几笔"。平铺的话用户以为是一次发货、一次支付。
+  const groups = [];
+  for(const i of d.items){
+    let g = groups.find(x => x.merchant_id === i.merchant_id);
+    if(!g){ g = {mid: i.merchant_id, name: i.merchant_name, items: [], amount: 0}; groups.push(g); }
+    g.items.push(i);
+    if(i.checked && i.valid) g.amount += i.amount;
+  }
+
+  $("app").innerHTML = `
+    <div class="panel">
+      <h2>购物车（${d.count} 件${d.invalid_count ? ` · ${d.invalid_count} 件失效` : ""}）</h2>
+      ${d.items.length ? groups.map(g => `
+        <table style="margin-bottom:18px">
+          <tbody>
+            <tr><td colspan="6" style="background:var(--bg2);font-weight:600">
+              ${esc(g.name)}
+              <span class="muted small" style="margin-left:8px">本店已选 ${money(g.amount)}
+                · 单独发货、单独结算</span>
+            </td></tr>
+            ${g.items.map(i => `
+              <tr style="${i.valid ? "" : "opacity:.55"}">
+                <td style="width:34px"><input type="checkbox" style="width:auto"
+                    ${i.checked ? "checked" : ""}
+                    onchange="toggleChecked(${i.cart_id}, this.checked)"></td>
+                <td>
+                  <div class="row" style="gap:10px;flex-wrap:nowrap">
+                    ${i.image ? `<img class="mini" src="${esc(i.image)}" alt="">` : ""}
+                    <div>
+                      <div>${esc(i.title)}</div>
+                      <div class="muted small">${esc(i.spec)}
+                        ${i.valid ? "" : `<span class="tag bad" style="margin-left:6px">${esc(i.invalid_reason)}</span>`}</div>
+                    </div>
+                  </div>
+                </td>
+                <td style="width:110px">${money(i.unit_price)}</td>
+                <td style="width:130px">
+                  <div class="qty">
+                    <button onclick="changeQty(${i.cart_id}, ${i.qty - 1})">−</button>
+                    <span>${i.qty}</span>
+                    <button onclick="changeQty(${i.cart_id}, ${i.qty + 1})">+</button>
+                  </div>
+                </td>
+                <td style="width:100px">${money(i.amount)}</td>
+                <td style="width:70px"><button class="danger sm"
+                    onclick="removeItem(${i.cart_id})">删除</button></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>`).join("") : `<div class="empty">购物车是空的，去首页逛逛</div>`}
+      <div class="row" style="justify-content:flex-end;margin-top:16px">
+        <span class="muted">已选商品合计</span>
+        <span class="price" style="font-size:20px">${money(d.checked_amount)}</span>
+        <button ${d.checked_amount ? "" : "disabled"} onclick="go('/checkout')">去结算</button>
+      </div>
+    </div>`;
+}
+async function toggleChecked(cartId, checked){
+  await call("PUT", `/cart/${cartId}/checked`, {checked});
+  viewCart();
+}
+async function changeQty(cartId, qty){
+  if(qty < 1) return;
+  try{
+    await call("PUT", `/cart/${cartId}`, {qty});
+  }catch(e){ return; }
+  viewCart();
+}
+async function removeItem(cartId){
+  await call("DELETE", `/cart/${cartId}`);
+  toast("已删除", "ok");
+  viewCart();
+}
+
+/* =========================================================================
+   结算
+   ========================================================================= */
+let chosenAddressId = null;
+
+async function viewCheckout(){
+  const [preview, addresses] = await Promise.all([
+    call("GET", "/cart/preview"),
+    call("GET", "/addresses"),
+  ]);
+  if(!chosenAddressId && addresses.length){
+    const def = addresses.find(a => a.is_default) || addresses[0];
+    chosenAddressId = def.address_id;
+  }
+
+  $("app").innerHTML = `
+    <div class="panel">
+      <h2>收货地址</h2>
+      <div id="addrList">
+        ${addresses.length ? addresses.map(a => `
+          <div class="addr ${a.address_id === chosenAddressId ? "on" : ""}"
+               onclick="chooseAddr(${a.address_id}, this)">
+            <b>${esc(a.receiver_name)}</b>${esc(a.phone)}
+            <span class="muted small">${esc(a.province)}${esc(a.city)}${esc(a.district)}${esc(a.detail)}</span>
+          </div>`).join("") : '<div class="muted small">还没有收货地址，先新增一个</div>'}
+      </div>
+      <details style="margin-top:10px">
+        <summary class="muted small" style="cursor:pointer">新增地址</summary>
+        <div class="row" style="margin-top:10px">
+          <input id="aName" placeholder="收件人" style="width:120px">
+          <input id="aPhone" placeholder="手机号" style="width:150px">
+          <input id="aProv" placeholder="省" style="width:100px">
+          <input id="aCity" placeholder="市" style="width:100px">
+          <input id="aDist" placeholder="区" style="width:100px">
+          <input id="aDetail" class="grow" placeholder="详细地址">
+          <button class="ghost" onclick="saveAddr()">保存</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2>订单明细（按商家拆单）</h2>
+      ${preview.shops.map(s => `
+        <div style="margin-bottom:14px">
+          <div class="row small" style="margin-bottom:4px">
+            <b>${esc(s.merchant_name)}</b>
+            <span class="muted">${s.item_count} 件</span>
+            <span style="margin-left:auto">${money(s.goods_amount)}</span>
+          </div>
+          ${s.items.map(i => `<div class="row small muted" style="padding:3px 0;gap:10px;flex-wrap:nowrap">
+            ${i.image ? `<img class="mini" style="width:40px;height:40px" src="${esc(i.image)}" alt="">` : ""}
+            <span class="grow" style="color:var(--text)">${esc(i.title)}
+              <span class="muted">${esc(i.spec)} × ${i.qty}</span></span>
+            <span>${money(i.amount)}</span></div>`).join("")}
+        </div>`).join("")}
+      <div class="sum"><span class="muted">商品总额</span><span>${money(preview.goods_amount)}</span></div>
+      <div class="sum"><span class="muted">运费</span><span>${money(preview.freight_amount)}</span></div>
+      <div class="sum"><span class="muted">优惠</span><span>− ${money(preview.discount_amount)}</span></div>
+      <div class="sum total"><b>应付</b><span class="price">${money(preview.pay_amount)}</span></div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px">
+        <button onclick="submitCheckout()">提交订单</button>
+      </div>
+      <p class="muted small" style="margin-top:10px">
+        提交后订单进入「待支付」并锁定库存；15 分钟未支付由 Worker 自动关单释放库存。
+      </p>
+    </div>`;
+}
+function chooseAddr(id, el){
+  chosenAddressId = id;
+  document.querySelectorAll(".addr").forEach(x => x.classList.remove("on"));
+  if(el) el.classList.add("on");
+}
+async function saveAddr(){
+  const body = {
+    receiver_name: $("aName").value.trim(), phone: $("aPhone").value.trim(),
+    province: $("aProv").value.trim(), city: $("aCity").value.trim(),
+    district: $("aDist").value.trim(), detail: $("aDetail").value.trim(),
+  };
+  if(!body.receiver_name || !body.phone || !body.detail)
+    return toast("收件人/手机号/详细地址必填", "err");
+  const a = await call("POST", "/addresses", body);
+  chosenAddressId = a.address_id;
+  toast("地址已保存", "ok");
+  viewCheckout();
+}
+async function submitCheckout(){
+  if(!chosenAddressId) return toast("请选择收货地址", "err");
+  const order = await call("POST", "/cart/checkout", {address_id: chosenAddressId});
+  toast("下单成功 " + order.order_no, "ok");
+  refreshCartBadge();
+  go("/order/" + order.order_no);
+}
+
+/* =========================================================================
+   我的订单
+   ========================================================================= */
+async function viewOrders(){
+  const d = await call("GET", "/my/orders?size=20");
+  $("app").innerHTML = `
+    <div class="panel">
+      <h2>我的订单（${d.total} 笔）</h2>
+      ${d.items.length ? d.items.map(o => `
+        <div style="border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px">
+          <div class="row small" style="margin-bottom:8px">
+            <span class="muted">${esc(o.created_at)}</span>
+            <span class="muted">${esc(o.order_no)}</span>
+            ${tagOf(o.status, o.stage_name || o.status_name)}
+            ${o.active_after_sales ? `<span class="tag warn">售后中 ${o.active_after_sales}</span>` : ""}
+            <span style="margin-left:auto"></span>
+            <a class="muted" style="cursor:pointer" onclick="go('/order/${o.order_no}')">查看详情 →</a>
+          </div>
+          ${o.items.slice(0, 3).map(i => `<div class="row small" style="padding:3px 0;gap:10px;flex-wrap:nowrap">
+            ${i.image ? `<img class="mini" style="width:42px;height:42px" src="${esc(i.image)}" alt="">` : ""}
+            <span class="grow">${esc(i.title)} <span class="muted">${esc(i.spec)} × ${i.qty}</span></span>
+            <span class="muted">${money(i.amount)}</span></div>`).join("")}
+          ${o.items.length > 3 ? `<div class="muted small">…等 ${o.item_count} 件</div>` : ""}
+          <div class="row" style="margin-top:8px">
+            <span class="muted small">共 ${o.item_count} 件，${o.sub_count} 个包裹</span>
+            <span style="margin-left:auto"></span>
+            <span class="muted small">实付</span>
+            <span class="price">${money(o.pay_amount)}</span>
+            ${o.can_pay ? `<button class="sm" onclick="payOrder('${o.order_no}')">模拟支付</button>
+              <button class="sm ghost" onclick="cancelOrder('${o.order_no}')">取消</button>` : ""}
+            ${o.can_receive ? `<button class="sm" onclick="receiveOrder('${o.order_no}')">确认收货</button>` : ""}
+          </div>
+        </div>`).join("") : `<div class="empty">还没有订单</div>`}
+    </div>`;
+}
+
+async function payOrder(no){
+  await call("POST", `/orders/${no}/pay-mock`, {});
+  toast("支付成功（mock）", "ok");
+  render();
+}
+async function cancelOrder(no){
+  await call("POST", `/orders/${no}/cancel`, {reason: "不想要了"});
+  toast("已取消", "ok");
+  render();
+}
+async function receiveOrder(no){
+  await call("POST", `/orders/${no}/receive`, {});
+  toast("已确认收货", "ok");
+  render();
+}
+
+/* =========================================================================
+   订单详情
+   ========================================================================= */
+async function viewOrderDetail(no){
+  const o = await call("GET", "/my/orders/" + no);
+  const r = o.receiver;
+  const subs = o.sub_orders || [];
+  // 父单没有"已收货"状态，全部收货后仍停在 40。
+  // 所以进度条和按钮都必须看子单，只看父单会一直显示"已发货"。
+  const allReceived = subs.length > 0 && subs.every(s => [50, 60].includes(s.status));
+  const anyShipped = subs.some(s => [40, 50, 60].includes(s.status));
+  const canReceive = subs.some(s => s.status === 40);
+  const closed = [60, 70, 80, 90].includes(o.status);
+  const stageIdx = closed ? -1
+    : allReceived ? (o.status === 50 ? 4 : 3)
+    : anyShipped ? 2
+    : o.status >= 20 ? 1 : 0;
+
+  $("app").innerHTML = `
+    <div class="panel">
+      <div class="row" style="margin-bottom:14px">
+        <a class="muted small" style="cursor:pointer" onclick="go('/orders')">← 返回订单列表</a>
+      </div>
+      <div class="steps">
+        ${["待支付", "已支付", "已发货", "已收货", "已完成"].map((s, i) =>
+          `<div class="${stageIdx >= i ? "on" : ""}">${s}</div>`).join("")}
+      </div>
+      <div class="row small" style="margin-bottom:12px">
+        <span class="tag">${esc(o.order_no)}</span>
+        ${tagOf(o.status, allReceived && o.status === 40 ? "已收货" : o.status_name)}
+        <span class="muted">下单 ${esc(o.created_at)}</span>
+        ${o.status === 10 ? `<span class="muted">支付截止 ${esc(o.expire_at)}</span>` : ""}
+        <span style="margin-left:auto"></span>
+        ${o.status === 10 ? `<button class="sm" onclick="payOrder('${o.order_no}')">模拟支付</button>
+          <button class="sm ghost" onclick="cancelOrder('${o.order_no}')">取消订单</button>` : ""}
+        ${canReceive ? `<button class="sm" onclick="receiveOrder('${o.order_no}')">确认收货</button>` : ""}
+      </div>
+      ${r ? `<div class="small muted" style="margin-bottom:12px">
+        收货：<b style="color:var(--text)">${esc(r.receiver_name)}</b> ${esc(r.phone)}
+        ${esc(r.full_address)}</div>` : ""}
+      ${subs.map(s => `
+        <div style="border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px">
+          <div class="row small" style="margin-bottom:6px">
+            <span class="tag">${esc(s.sub_order_no)}</span>
+            <span class="muted">商家 ${s.merchant_id}</span>
+            ${tagOf(s.status, SUB_CN[s.status] || s.status_name)}
+            <span style="margin-left:auto"></span>
+            <span class="muted">小计 ${money(s.pay_amount)}</span>
+          </div>
+          ${s.items.map(i => `<div class="row small" style="padding:3px 0;gap:10px;flex-wrap:nowrap">
+            ${i.image ? `<img class="mini" style="width:40px;height:40px" src="${esc(i.image)}" alt="">` : ""}
+            <span class="grow">${esc(i.title)} <span class="muted">${esc(i.spec)} × ${i.qty}</span></span>
+            <span class="muted">${money(i.amount)}</span></div>`).join("")}
+          <div class="row" style="margin-top:8px">
+            ${[40, 50, 60].includes(s.status)
+              ? `<button class="sm ghost" onclick="go('/aftersale/${s.sub_order_no}')">申请售后</button>`
+              : `<span class="muted small">发货后才能申请售后</span>`}
+          </div>
+        </div>`).join("")}
+      <div class="sum"><span class="muted">商品总额</span><span>${money(o.goods_amount)}</span></div>
+      <div class="sum"><span class="muted">优惠</span><span>− ${money(o.discount_amount)}</span></div>
+      <div class="sum"><span class="muted">运费</span><span>${money(o.freight_amount)}</span></div>
+      <div class="sum total"><b>实付</b><span class="price">${money(o.pay_amount)}</span></div>
+    </div>
+    <div class="panel">
+      <h2>该订单的售后</h2>
+      <div id="asList" class="small muted">加载中…</div>
+    </div>`;
+  loadMyAfterSales(no);
+}
+
+async function loadMyAfterSales(orderNo){
+  const d = await call("GET", "/after-sales?size=50");
+  const list = (d.list || []).filter(a => !orderNo || a.sub_order_no.startsWith(orderNo));
+  const box = $("asList");
+  if(!box) return;
+  if(!list.length){ box.innerHTML = '<span class="muted">没有售后记录</span>'; return; }
+  box.innerHTML = `<table><thead><tr>
+      <th>工单</th><th>类型</th><th>状态</th><th>金额</th><th></th></tr></thead><tbody>
+    ${list.map(a => `<tr>
+      <td>${esc(a.after_sale_no)}<div class="muted small">${esc(a.sub_order_no)}</div></td>
+      <td>${esc(a.type_name)}</td>
+      <td>${tagOf(a.status, a.status_name)}</td>
+      <td>${money(a.apply_amount)}${a.refund_amount ? `<div class="muted small">已退 ${money(a.refund_amount)}</div>` : ""}</td>
+      <td>${a.cancellable ? `<button class="sm ghost" onclick="cancelAs('${a.after_sale_no}')">撤销</button>` : ""}
+          ${a.status === 20 ? `<button class="sm" onclick="fillReturn('${a.after_sale_no}')">填退货物流</button>` : ""}</td>
+    </tr>`).join("")}</tbody></table>`;
+}
+async function cancelAs(no){
+  await call("POST", `/after-sales/${no}/cancel`, {});
+  toast("已撤销", "ok");
+  render();
+}
+async function fillReturn(no){
+  await call("POST", `/after-sales/${no}/return`,
+    {company: "顺丰", return_no: "SF" + Date.now().toString().slice(-9)});
+  toast("已填写退货物流", "ok");
+  render();
+}
+
+/* =========================================================================
+   申请售后
+   ========================================================================= */
+async function viewAfterSaleApply(subNo){
+  const orderNo = subNo.split("-")[0];
+  const o = await call("GET", "/my/orders/" + orderNo);
+  const sub = (o.sub_orders || []).find(s => s.sub_order_no === subNo);
+  if(!sub) return $("app").innerHTML = `<div class="panel"><div class="empty">子单不存在</div></div>`;
+
+  $("app").innerHTML = `
+    <div class="panel">
+      <div class="row" style="margin-bottom:12px">
+        <a class="muted small" style="cursor:pointer" onclick="go('/order/${orderNo}')">← 返回订单</a>
+      </div>
+      <h2>申请售后 · ${esc(subNo)}</h2>
+      <div class="row" style="margin-bottom:12px">
+        <select id="asType" style="width:180px">
+          <option value="1">仅退款</option>
+          <option value="2">退货退款</option>
+          <option value="3">换货</option>
+        </select>
+        <input id="asReason" placeholder="原因，如：质量问题" value="质量问题" style="width:200px">
+      </div>
+      <div class="muted small" style="margin-bottom:6px">选择要退/换的规格与件数（不选 = 整单）</div>
+      ${sub.items.map((i, idx) => `
+        <div class="row small" style="padding:5px 0;border-bottom:1px solid var(--line)">
+          <span class="grow">${esc(i.title)} <span class="muted">${esc(i.spec)} × ${i.qty}</span></span>
+          <input type="checkbox" class="as-item" data-sku="${i.sku_id}" data-max="${i.qty}"
+                 style="width:auto" ${idx === 0 ? "checked" : ""}>
+          <input type="number" class="as-qty" data-sku="${i.sku_id}" min="1" max="${i.qty}"
+                 value="${i.qty}" style="width:74px">
+        </div>`).join("")}
+      <div id="exchangeBox" class="hidden" style="margin-top:12px">
+        <div class="muted small">换货目标 SKU（必须与原商品同价）</div>
+        <input id="exSku" type="number" placeholder="目标 SKU ID" style="width:200px;margin-top:6px">
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button onclick="submitAfterSale('${subNo}')">提交申请</button>
+        <span class="muted small">金额由服务端按「行金额前缀和」分摊计算，前端不传金额</span>
+      </div>
+    </div>`;
+
+  $("asType").addEventListener("change", e => {
+    $("exchangeBox").classList.toggle("hidden", e.target.value !== "3");
+  });
+}
+
+async function submitAfterSale(subNo){
+  const type = Number($("asType").value);
+  const body = {sub_order_no: subNo, type, reason_code: $("asReason").value.trim() || "质量问题"};
+  const picked = [...document.querySelectorAll(".as-item")].filter(el => el.checked);
+  if(picked.length){
+    body.items = picked.map(el => ({
+      sku_id: Number(el.dataset.sku),
+      qty: Number(document.querySelector(`.as-qty[data-sku="${el.dataset.sku}"]`).value),
+    }));
+  }
+  if(type === 3){
+    const ex = Number($("exSku").value);
+    if(!ex) return toast("换货必须填目标 SKU", "err");
+    body.exchange_sku_id = ex;
+    body.exchange_qty = body.items ? body.items.reduce((a, b) => a + b.qty, 0) : 1;
+  }
+  const vo = await call("POST", "/after-sales", body);
+  toast("售后已提交 " + vo.after_sale_no, "ok");
+  go("/order/" + subNo.split("-")[0]);
+}
+
+/* =========================================================================
+   启动
+   ========================================================================= */
+async function refreshCartBadge(){
+  try{
+    const d = await call("GET", "/cart");
+    const b = $("cartBadge");
+    b.textContent = String(d.count);
+    b.classList.toggle("hidden", !d.count);
+  }catch(e){ /* 未选买家时忽略 */ }
+}
+
+function paintBuyer(){
+  $("buyerTag").textContent = "买家 " + buyerId;
+}
+$("buyerTag").onclick = () => {
+  const v = prompt("输入买家 ID（各买家的购物车、地址、订单互相隔离）", String(buyerId));
+  if(!v) return;
+  const n = Number(v);
+  if(!n || n <= 0) return toast("买家 ID 必须是正整数", "err");
+  buyerId = n;
+  localStorage.setItem("buyerId", String(n));
+  chosenAddressId = null;
+  paintBuyer();
+  refreshCartBadge();
+  render().catch(()=>{});
+};
+document.querySelectorAll(".nav a[data-nav]").forEach(a => {
+  a.onclick = () => go(a.dataset.nav === "home" ? "/" : "/" + a.dataset.nav);
+});
+
+(async () => {
+  paintBuyer();
+  await render().catch(()=>{});
+  refreshCartBadge();
+})();
+</script>
+</body>
+</html>

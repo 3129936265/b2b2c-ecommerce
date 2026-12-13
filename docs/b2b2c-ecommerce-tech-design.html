@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>多商户电商平台 B2B2C 技术方案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff; --bg-soft:#f7f8fa; --ink:#1c2024; --ink-2:#4a5361; --ink-3:#8b94a3;
+  --line:#e6e9ee; --brand:#1f5fbf; --brand-soft:#eaf1fc; --warn:#b45309; --danger:#c0392b;
+  --code-bg:#f4f6f9; --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.78; font-size:15.5px;
+  -webkit-font-smoothing:antialiased;
+}
+#wrap{display:flex; max-width:1400px; margin:0 auto; align-items:flex-start}
+#side{
+  width:286px; flex:0 0 286px; position:sticky; top:0; height:100vh; overflow-y:auto;
+  padding:26px 18px 40px 24px; border-right:1px solid var(--line); background:var(--bg-soft);
+}
+#side .brand{font-size:14px; font-weight:700; color:var(--ink); letter-spacing:.02em; margin-bottom:4px}
+#side .sub{font-size:11.5px; color:var(--ink-3); margin-bottom:18px; line-height:1.5}
+#side a{
+  display:block; text-decoration:none; color:var(--ink-2); font-size:13px;
+  padding:5px 10px; border-radius:6px; border-left:2px solid transparent; margin-bottom:1px;
+}
+#side a:hover{background:#eef1f6; color:var(--ink)}
+#side a.t2{font-weight:600; color:var(--ink)}
+#side a.t3{padding-left:22px; font-size:12.5px; color:var(--ink-3)}
+#side a.active{background:var(--brand-soft); color:var(--brand); border-left-color:var(--brand)}
+main{flex:1; min-width:0; padding:44px 56px 120px; max-width:1020px}
+h1{font-size:30px; line-height:1.35; letter-spacing:-.01em; margin-bottom:8px}
+h1 + .table-wrap{margin-top:22px}
+h2{
+  font-size:21px; margin:52px 0 16px; padding-top:14px; border-top:1px solid var(--line);
+  letter-spacing:-.01em; scroll-margin-top:20px;
+}
+h2:first-of-type{border-top:0}
+h3{font-size:16.5px; margin:30px 0 10px; color:var(--ink); scroll-margin-top:20px}
+p{margin:11px 0; color:var(--ink-2)}
+strong{color:var(--ink); font-weight:650}
+a{color:var(--brand); text-decoration:none; border-bottom:1px solid rgba(31,95,191,.3)}
+code{
+  font-family:var(--mono); font-size:12.8px; background:var(--code-bg); color:#8b2f6b;
+  padding:1.5px 5px; border-radius:4px; border:1px solid #e8dce4;
+}
+pre{
+  background:#1b1f27; border-radius:9px; padding:16px 18px; overflow-x:auto; margin:16px 0;
+  border:1px solid #2a2f3a;
+}
+pre code{
+  background:none; border:0; padding:0; color:#d6deeb; font-size:12.6px; line-height:1.72;
+  font-family:var(--mono); white-space:pre;
+}
+blockquote{
+  border-left:3px solid var(--brand); background:var(--brand-soft);
+  padding:12px 16px; margin:16px 0; border-radius:0 7px 7px 0;
+  font-size:14.2px; color:#28405e;
+}
+blockquote strong{color:#16385c}
+.table-wrap{overflow-x:auto; margin:16px 0; border:1px solid var(--line); border-radius:9px}
+table{border-collapse:collapse; width:100%; font-size:13.6px; min-width:520px}
+th{
+  background:var(--bg-soft); text-align:left; font-weight:650; color:var(--ink);
+  padding:10px 13px; border-bottom:1px solid var(--line); white-space:nowrap;
+}
+td{padding:10px 13px; border-bottom:1px solid #f0f2f6; color:var(--ink-2); vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#fafbfd}
+td code{font-size:12.2px}
+ul,ol{margin:12px 0 12px 22px; color:var(--ink-2)}
+li{margin:5px 0; padding-left:3px}
+li::marker{color:var(--ink-3)}
+hr{border:0; border-top:1px solid var(--line); margin:34px 0}
+#bar{position:fixed; top:0; left:0; height:2px; background:var(--brand); width:0; z-index:99}
+@media(max-width:1000px){
+  #wrap{display:block}
+  #side{
+    width:100%; flex:none; position:sticky; top:0; height:auto; max-height:none;
+    overflow-x:auto; overflow-y:hidden; white-space:nowrap; padding:9px 14px;
+    border-right:0; border-bottom:1px solid var(--line); z-index:50;
+    background:rgba(247,248,250,.96); backdrop-filter:blur(8px);
+  }
+  #side .brand,#side .sub{display:none}
+  #side a{display:inline-block; border-left:0; padding:5px 11px; margin:0 3px 0 0;
+    border-radius:14px; font-size:12.5px; font-weight:600}
+  #side a.t3{display:none}
+  main{padding:26px 22px 90px; max-width:none}
+  body{font-size:15px}
+  h2{font-size:19.5px; margin-top:40px}
+  h1{font-size:25px}
+  pre{padding:14px}
+}
+@media(max-width:560px){
+  main{padding:20px 14px 70px}
+  h1{font-size:22px}
+  .table-wrap{border-radius:7px}
+  table{min-width:440px; font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="wrap">
+  <aside id="side">
+    <div class="brand">B2B2C 电商平台</div>
+    <div class="sub">技术方案与难点攻坚 · v1.0 评审稿</div>
+    <a class="t2" href="#0-先看结论-tl-dr">0. 先看结论（TL;DR）</a><a class="t2" href="#1-业务范围与角色">1. 业务范围与角色</a><a class="t3" href="#1-1-角色与权限边界">1.1 角色与权限边界</a><a class="t3" href="#1-2-业务域划分">1.2 业务域划分</a><a class="t3" href="#1-3-明确不做的事-第一版">1.3 明确不做的事（第一版）</a><a class="t2" href="#2-架构与技术选型">2. 架构与技术选型</a><a class="t3" href="#2-1-选型表与理由">2.1 选型表与理由</a><a class="t3" href="#2-2-fastapi-必须提前定死的-6-个工程约定">2.2 FastAPI 必须提前定死的 6 个工程约定</a><a class="t3" href="#2-3-目录结构-按域分包的模块化单体">2.3 目录结构（按域分包的模块化单体）</a><a class="t2" href="#3-多租户与数据隔离-多商户平台的头号安全难点">3. 多租户与数据隔离（多商户平台的头号安全难点）</a><a class="t3" href="#3-1-方案对比">3.1 方案对比</a><a class="t3" href="#3-2-四道防线">3.2 四道防线</a><a class="t3" href="#3-3-权限模型">3.3 权限模型</a><a class="t2" href="#4-核心数据模型">4. 核心数据模型</a><a class="t3" href="#4-1-建模的三个硬约束">4.1 建模的三个硬约束</a><a class="t3" href="#4-2-核心表-节选关键字段">4.2 核心表（节选关键字段）</a><a class="t3" href="#4-3-er-关系-文字版">4.3 ER 关系（文字版）</a><a class="t2" href="#5-难点一-库存超卖与并发控制">5. 难点一：库存超卖与并发控制</a><a class="t3" href="#5-1-问题本质">5.1 问题本质</a><a class="t3" href="#5-2-三种方案对比">5.2 三种方案对比</a><a class="t3" href="#5-3-推荐方案-redis-lua-原子预扣">5.3 推荐方案：Redis Lua 原子预扣</a><a class="t3" href="#5-4-库存流转全景-三态与回滚对称性">5.4 库存流转全景（三态与回滚对称性）</a><a class="t3" href="#5-5-redis-与-db-不一致怎么办">5.5 Redis 与 DB 不一致怎么办</a><a class="t3" href="#5-6-超热点-sku-库存分桶">5.6 超热点 SKU：库存分桶</a><a class="t3" href="#5-7-验收标准">5.7 验收标准</a><a class="t2" href="#6-难点二-秒杀与大促高并发">6. 难点二：秒杀与大促高并发</a><a class="t3" href="#6-1-设计前提-秒杀不是-优化下单接口">6.1 设计前提：秒杀不是&quot;优化下单接口&quot;</a><a class="t3" href="#6-2-六层漏斗">6.2 六层漏斗</a><a class="t3" href="#6-3-关键实现">6.3 关键实现</a><a class="t3" href="#6-4-秒杀与库存的耦合陷阱">6.4 秒杀与库存的耦合陷阱</a><a class="t3" href="#6-5-少卖的回流机制">6.5 少卖的回流机制</a><a class="t3" href="#6-6-压测方案-不是-跑个-jmeter">6.6 压测方案（不是&quot;跑个 JMeter&quot;）</a><a class="t2" href="#7-难点三-支付与订单状态机">7. 难点三：支付与订单状态机</a><a class="t3" href="#7-1-三套状态机-必须分清">7.1 三套状态机，必须分清</a><a class="t3" href="#7-2-状态机必须表驱动-强制校验">7.2 状态机必须表驱动 + 强制校验</a><a class="t3" href="#7-3-支付回调-四个必须解决的问题">7.3 支付回调：四个必须解决的问题</a><a class="t3" href="#7-4-超时关单-双保险">7.4 超时关单：双保险</a><a class="t3" href="#7-5-退款">7.5 退款</a><a class="t3" href="#7-6-对账-t-1">7.6 对账（T+1）</a><a class="t3" href="#7-7-验收标准">7.7 验收标准</a><a class="t2" href="#8-难点四-分布式事务与最终一致性">8. 难点四：分布式事务与最终一致性</a><a class="t3" href="#8-1-先说死结论">8.1 先说死结论</a><a class="t3" href="#8-2-下单链路的事务边界">8.2 下单链路的事务边界</a><a class="t3" href="#8-3-outbox-的完整实现-python">8.3 Outbox 的完整实现（Python）</a><a class="t3" href="#8-4-长流程用-saga-编排式-不要用状态机硬扛">8.4 长流程用 Saga（编排式），不要用状态机硬扛</a><a class="t3" href="#8-5-一致性巡检-比补偿更重要">8.5 一致性巡检（比补偿更重要）</a><a class="t3" href="#8-6-什么情况下才需要-强一致">8.6 什么情况下才需要&quot;强一致&quot;</a><a class="t2" href="#9-难点五-拆单-优惠分摊-分账与结算-b2b2c-特有-最难">9. 难点五：拆单、优惠分摊、分账与结算（B2B2C 特有，最难）</a><a class="t3" href="#9-1-拆单规则">9.1 拆单规则</a><a class="t3" href="#9-2-优惠分摊-金额算错的头号来源">9.2 优惠分摊（金额算错的头号来源）</a><a class="t3" href="#9-3-佣金计算-下单时快照">9.3 佣金计算：下单时快照</a><a class="t3" href="#9-4-分账与结算-复式记账">9.4 分账与结算：复式记账</a><a class="t3" href="#9-5-资金账户模型-简版复式">9.5 资金账户模型（简版复式）</a><a class="t3" href="#9-6-验收标准-建议做成自动化测试">9.6 验收标准（建议做成自动化测试）</a><a class="t2" href="#10-关键链路时序">10. 关键链路时序</a><a class="t3" href="#10-1-下单">10.1 下单</a><a class="t3" href="#10-2-支付成功-拆单分账">10.2 支付成功 → 拆单分账</a><a class="t3" href="#10-3-关单">10.3 关单</a><a class="t2" href="#11-api-设计规范">11. API 设计规范</a><a class="t3" href="#11-1-统一约定">11.1 统一约定</a><a class="t3" href="#11-2-幂等-idempotency-key">11.2 幂等：Idempotency-Key</a><a class="t3" href="#11-3-鉴权">11.3 鉴权</a><a class="t2" href="#12-非功能性要求">12. 非功能性要求</a><a class="t3" href="#12-1-性能目标">12.1 性能目标</a><a class="t3" href="#12-2-安全清单">12.2 安全清单</a><a class="t3" href="#12-3-可观测性">12.3 可观测性</a><a class="t3" href="#12-4-数据与运维">12.4 数据与运维</a><a class="t2" href="#13-实施路线">13. 实施路线</a><a class="t2" href="#14-风险清单-我看这个项目最容易翻车的地方">14. 风险清单（我看这个项目最容易翻车的地方）</a><a class="t2" href="#15-需要你拍板的问题">15. 需要你拍板的问题</a><a class="t2" href="#附-如果评审通过-我下一步会做什么">附：如果评审通过，我下一步会做什么</a>
+  </aside>
+  <main>
+    <h1>多商户电商平台（B2B2C）技术方案与难点攻坚</h1><div class="table-wrap"><table><thead><tr><th>项目</th><th>内容</th></tr></thead><tbody><tr><td>文档版本</td><td>v1.0（评审稿）</td></tr><tr><td>日期</td><td>2026-12-12</td></tr><tr><td>业务形态</td><td>多商户平台 B2B2C（商家入驻、平台抽佣、拆单分账）</td></tr><tr><td>技术栈</td><td>Python 3.12 + FastAPI + SQLAlchemy 2.0 + MySQL 8.0 + Redis 7 + RabbitMQ + Elasticsearch</td></tr><tr><td>文档状态</td><td><strong>待评审</strong>，评审通过后进入编码阶段</td></tr><tr><td>覆盖难点</td><td>库存超卖、秒杀高并发、支付与订单状态机、分布式事务、多商户拆单分账结算</td></tr></tbody></table></div><hr/><h2 id="0-先看结论-tl-dr" class="sec-h2">0. 先看结论（TL;DR）</h2><p>这份文档不是架构科普，是<strong>给你判断&quot;能不能落地&quot;的施工图</strong>。先给结论：</p><p><strong>能落地，但必须砍掉三样东西。</strong></p><ol><li><strong>不要一上来做微服务。</strong> B2B2C 的业务复杂度在「拆单、分账、结算、优惠叠加」，不在「服务拆分」。初期用<strong>模块化单体 + 独立异步 Worker</strong>，代码层面按域分包、包间只走接口不直接跨包查表。等真正出现容量瓶颈（订单 QPS &gt; 2000 或团队 &gt; 15 人）再按域拆。一上来拆 20 个服务，光是链路排查和分布式事务就能把进度吃掉。</li><li><strong>不要用 Python 实现强一致分布式事务。</strong> Python 生态没有生产可用的 Seata/TCC 框架。所有跨服务写操作统一走<strong>本地消息表（Outbox）+ 消费幂等 + 定时补偿</strong>，接受秒级最终一致。这是硬约束，不是偏好。</li><li><strong>不要做&quot;全品类全功能&quot;的第一版。</strong> 第一版只做：商品→下单→支付→发货→收货→退款，加上<strong>拆单</strong>和<strong>分账记账</strong>（只记账不真打款）。优惠券只做「平台券 + 店铺券」两种，秒杀先做单 SKU 场景。营销玩法（拼团、砍价、分销、预售）放到第二版，它们的复杂度是独立的，不解决交易主链路。</li></ol><p><strong>四个难点的真实难度排序</strong>（按踩坑概率，不按面试热度）：</p><div class="table-wrap"><table><thead><tr><th>难点</th><th>难度</th><th>主要风险</th><th>本方案核心手段</th></tr></thead><tbody><tr><td>多商户拆单 + 优惠分摊 + 分账</td><td>★★★★★</td><td>金额算错、尾差、退款冲正对不平</td><td>拆单规则表驱动、最大余额法分摊、复式记账</td></tr><tr><td>支付与订单状态机</td><td>★★★★☆</td><td>重复回调、乱序、漏单、超时关单竞态</td><td>状态 CAS + 幂等表 + 主动查单 + 双保险关单</td></tr><tr><td>分布式事务与最终一致</td><td>★★★★☆</td><td>扣了库存建单失败、消息丢、重复消费</td><td>Outbox + 幂等消费 + 对账巡检</td></tr><tr><td>秒杀/大促高并发</td><td>★★★★☆</td><td>超卖、少卖、Redis 热点、DB 被打穿</td><td>分层限流 + Lua 原子扣减 + MQ 削峰 + 分桶</td></tr><tr><td>库存超卖与并发控制</td><td>★★★☆☆</td><td>扣减与回滚不对称、库存对不上</td><td>Redis 预扣 + DB 条件更新 + 三态库存 + 流水核对</td></tr></tbody></table></div><blockquote>说明：库存超卖单独看并不算最难（方案很成熟），<strong>但它和秒杀、分布式事务、退款耦合后才是真正的麻烦</strong>——所以文档里把它和「库存回滚不对称」放在一起讲。</blockquote><p><strong>工作量预估</strong>：单后端 + 单前端，第一版（P0+P1）约 8–10 周。纯后端接口 + 管理后台，约 6 周。如果只有你一个人做，建议先做 P0 的「单商家闭环」，跑通了再扩多商家。</p><hr/><h2 id="1-业务范围与角色" class="sec-h2">1. 业务范围与角色</h2><h3 id="1-1-角色与权限边界" class="sec-h3">1.1 角色与权限边界</h3><div class="table-wrap"><table><thead><tr><th>角色</th><th>端</th><th>核心权限</th><th>数据可见范围</th></tr></thead><tbody><tr><td>买家</td><td>C 端 H5/小程序/App</td><td>浏览、下单、支付、退款申请、评价</td><td>仅自己的数据</td></tr><tr><td>商家主账号</td><td>商家后台</td><td>商品、库存、订单发货、售后、结算查看</td><td><strong>仅本商家数据</strong></td></tr><tr><td>商家子账号</td><td>商家后台</td><td>按角色分配（客服/运营/财务）</td><td>本商家 + 角色约束</td></tr><tr><td>平台运营</td><td>平台后台</td><td>类目、审核、活动、纠纷仲裁、强制下架</td><td>全平台</td></tr><tr><td>平台财务</td><td>平台后台</td><td>佣金规则、结算打款、对账、发票</td><td>全平台资金数据</td></tr><tr><td>系统</td><td>内部</td><td>定时任务、MQ 消费、补偿</td><td>不受租户限制（需显式标记）</td></tr></tbody></table></div><p><strong>这里有个最容易被忽视的安全设计</strong>：商家后台接口如果漏加 <code>merchant_id</code> 过滤条件，商家 A 就能看到商家 B 的订单和营业额。这不是&quot;可能&quot;，是<strong>一定会发生</strong>——只要团队超过 2 个人、接口超过 50 个。第 4 章专门给强制隔离方案。</p><h3 id="1-2-业务域划分" class="sec-h3">1.2 业务域划分</h3><p>按「变更频率」和「一致性要求」切域，不按表数量切：</p><div class="table-wrap"><table><thead><tr><th>层</th><th>组件</th><th>职责</th><th>部署形态</th></tr></thead><tbody><tr><td>接入层</td><td>Nginx / APISIX</td><td>TLS 终止、限流、灰度分流、静态资源</td><td>2 副本 + VIP</td></tr><tr><td>应用层</td><td>FastAPI 模块化单体（12 个域，单进程多 Router）</td><td>identity / merchant / catalog / pricing / inventory / cart / trade / payment / promotion / settlement / search / admin</td><td>多副本、无状态、可水平扩</td></tr><tr><td>异步层</td><td>worker-api</td><td>订单超时关单、库存回滚、Outbox 投递、失败重投</td><td>独立进程池，并发 8，可多实例</td></tr><tr><td>异步层</td><td>worker-heavy</td><td>结算批量、报表、ES 全量重建、对账</td><td>独立进程池，并发 2，大内存独占</td></tr><tr><td>调度</td><td>Celery Beat</td><td>定时触发（对账、扫描、结算）</td><td>单实例 + Redis 分布式锁防重复</td></tr><tr><td>数据层</td><td>MySQL / Redis / RabbitMQ / ES / OSS</td><td>见 2.1 选型表</td><td>主从 / 集群 / 托管服务</td></tr></tbody></table></div><p><strong>为什么 <code>worker-heavy</code> 要单独一个进程池</strong>：结算是 CPU + 大内存操作（一次算一个月几百万条流水），如果和订单回滚任务挤在一个池子里，一个大促夜的结算任务会把库存回滚任务饿死，直接导致少卖。视频/图片处理同理。</p><h3 id="1-3-明确不做的事-第一版" class="sec-h3">1.3 明确不做的事（第一版）</h3><ul><li>不做真实资金托管与代付（只做记账 + 线下/银联代付对接预留）</li><li>不做跨境（清关、汇率、税）</li><li>不做直播带货、分销裂变、拼团</li><li>不做多仓调拨与智能分仓（只按&quot;商家默认仓&quot;扣减，但表结构预留 <code>warehouse_id</code>）</li><li>不做自研搜索引擎（用 ES）</li></ul><hr/><h2 id="2-架构与技术选型" class="sec-h2">2. 架构与技术选型</h2><h3 id="2-1-选型表与理由" class="sec-h3">2.1 选型表与理由</h3><div class="table-wrap"><table><thead><tr><th>层</th><th>选型</th><th>为什么是它</th><th>放弃的方案及原因</th></tr></thead><tbody><tr><td>Web 框架</td><td><strong>FastAPI</strong></td><td>异步原生、Pydantic 校验强、OpenAPI 自动生成（前后端联调省一半沟通）</td><td>Django：同步 ORM 撑不住秒杀场景；Flask：缺类型校验体系</td></tr><tr><td>ORM</td><td><strong>SQLAlchemy 2.0 (async)</strong></td><td>2.0 的 <code>select()</code> 风格类型友好，async 支持成熟</td><td>Tortoise ORM：生态弱、复杂 join 与锁支持不全</td></tr><tr><td>驱动</td><td><strong>asyncmy</strong>（MySQL）/ asyncpg（PG）</td><td>asyncmy 比 aiomysql 快约 2 倍</td><td>aiomysql：维护不活跃</td></tr><tr><td>数据校验</td><td><strong>Pydantic v2</strong></td><td>Rust 核心，比 v1 快 5–50 倍，电商下单请求体校验量大时差别明显</td><td>—</td></tr><tr><td>迁移</td><td>Alembic</td><td>与 SQLAlchemy 同源</td><td>—</td></tr><tr><td>数据库</td><td><strong>MySQL 8.0</strong></td><td>国内电商运维/人才储备最厚；8.0 的 CTE、窗口函数够用</td><td>PostgreSQL：技术更优（<code>numeric</code>、更强的约束），但团队运维成本与云厂商 DBA 支持是现实因素。<strong>如果团队有 PG 经验，我建议用 PG</strong></td></tr><tr><td>缓存</td><td><strong>Redis 7</strong>（Cluster 视规模）</td><td>库存预扣、分布式锁、限流、会话、热点缓存</td><td>—</td></tr><tr><td>消息队列</td><td><strong>RabbitMQ</strong></td><td>路由灵活、延迟队列（<code>x-delayed-message</code> 或 TTL+DLX）适合订单超时、量级足够（数万 QPS）</td><td>Kafka：吞吐更强但延迟队列要自己实现，订单类场景不划算；RocketMQ：Python 客户端质量不如 Java 侧，<strong>这是选 RabbitMQ 的决定性理由</strong></td></tr><tr><td>任务队列</td><td><strong>Celery 5 + Redis Broker</strong></td><td>定时任务（Beat）、重试、延迟、Flower 监控齐全</td><td>ARQ/Taskiq：async 原生更优雅，但缺成熟定时调度与管理界面；<strong>关键判断：Worker 用同步 Session，与 API 的 async Session 完全隔离，反而避开了 async 混用的所有坑</strong></td></tr><tr><td>搜索</td><td><strong>Elasticsearch 8</strong></td><td>商品多维度筛选、分词、聚合（价格区间/品牌/属性）MySQL 做不了</td><td>MySQL LIKE / 全文索引：多商户百万 SKU + 20 个筛选项直接崩</td></tr><tr><td>对象存储</td><td>OSS / S3 兼容</td><td>商品图、资质证件</td><td>本地磁盘：不可扩展，且多实例不一致</td></tr><tr><td>可观测</td><td>OpenTelemetry + Prometheus + Grafana + Loki</td><td>trace_id 贯穿 HTTP→MQ→Worker</td><td>只打日志：跨进程链路查不到</td></tr></tbody></table></div><h3 id="2-2-fastapi-必须提前定死的-6-个工程约定" class="sec-h3">2.2 FastAPI 必须提前定死的 6 个工程约定</h3><p>这些不是&quot;最佳实践&quot;，是不定死就一定会出事故的地方：</p><p><strong>① 路由函数：异步路由只做 IO，同步路由只做纯计算</strong></p><pre><code class="language-python"># ✅ 异步路由里只允许 await 异步 IO
+@router.post(&quot;/orders&quot;)
+async def create_order(payload: CreateOrderIn, svc: TradeService = Depends()):
+    return await svc.create(payload)
+
+# ❌ 绝对禁止：在 async def 里调用同步阻塞函数（如 requests、time.sleep、同步 DB）
+#    这会把整个 event loop 卡住，单进程所有请求一起卡死，且日志上完全看不出来</code></pre><p>FastAPI 里 <code>def</code>（非 async）路由会被丢进 threadpool（默认 40 线程），<strong>这是很多人不知道的逃生通道</strong>：某个老代码块改不动，先写成 <code>def</code>，至少不堵事件循环。</p><p><strong>② Session 生命周期：一个请求一个 Session，事务边界在 Service 层显式控制</strong></p><pre><code class="language-python">async def get_db() -&gt; AsyncGenerator[AsyncSession, None]:
+    async with async_session_factory() as session:
+        try:
+            yield session          # 不在这里 commit
+        except Exception:
+            await session.rollback()
+            raise</code></pre><p><strong>不允许</strong>在 Service 内部随手 <code>commit()</code> 多次——一个下单请求里多次 commit 会产生&quot;扣了库存但订单没建&quot;的中间态，这是分布式一致性的第一道裂缝。跨表写操作必须在一个事务内完成，跨服务靠 Outbox。</p><p><strong>③ 金额只用 <code>BIGINT</code> 存&quot;分&quot;，Python 侧只用 <code>int</code></strong></p><pre><code class="language-python"># ✅ 12900 表示 129.00 元
+price_cents: int = Field(gt=0)
+
+# ❌ 禁止 float / Decimal 混用：Decimal 与 float 相加会静默丢精度，
+#    而且 JSON 序列化后前端 JS 的 Number 只有 53 位，金额超过 9007199254740991 分即失真</code></pre><p><strong>④ 所有对外接口必须带 <code>X-Request-Id</code>，写入日志上下文</strong></p><p>用 <code>contextvars</code> 贯通，避免每次传参。MQ 生产时把 <code>request_id</code> 塞进消息头，Worker 消费时恢复上下文——否则线上出现&quot;用户说下单失败但订单存在&quot;这类问题，你查不到跨进程的链路。</p><p><strong>⑤ 统一异常 → 统一响应，业务异常不抛裸 <code>HTTPException</code></strong></p><p>业务错误用自定义 <code>BizError(code, msg)</code>，全局 handler 转成 <code>{&quot;code&quot;: 40001, &quot;msg&quot;: &quot;...&quot;, &quot;request_id&quot;: &quot;...&quot;}</code>。前端按 <code>code</code> 分支，不解析文案。</p><p><strong>⑥ 部署形态：<code>gunicorn -k uvicorn.workers.UvicornWorker -w N</code></strong></p><p><code>N = CPU 核数 × 2 + 1</code> 起步，但<strong>电商是 IO 密集</strong>，实际压测调优；单 worker 内存约 150–250MB，注意容器内存限制。<strong>关键：不要用 <code>--preload</code> + 多 worker 做状态缓存</strong>，每个 worker 有独立内存，本地缓存会不一致。</p><h3 id="2-3-目录结构-按域分包的模块化单体" class="sec-h3">2.3 目录结构（按域分包的模块化单体）</h3><pre><code>app/
+├── main.py                    # 组装：挂 Router、中间件、异常 handler、启动钩子
+├── core/                      # 配置、日志、DB、Redis、MQ、安全、异常、context
+├── domains/
+│   ├── identity/
+│   │   ├── api.py             # 路由（薄，只做参数→Service）
+│   │   ├── service.py         # 业务逻辑（事务边界在这里）
+│   │   ├── repository.py      # 数据访问（唯一允许写 SQL 的地方）
+│   │   ├── models.py          # SQLAlchemy 模型
+│   │   ├── schemas.py         # Pydantic
+│   │   └── events.py          # 本域对外发布的领域事件定义
+│   ├── catalog/  inventory/  trade/  payment/  promotion/  settlement/  merchant/
+├── workers/                   # Celery 任务（同步 Session，独立 engine）
+├── infra/                     # 第三方适配：支付渠道、OSS、短信、ES、物流
+└── tests/</code></pre><p><strong>跨域调用规则（写进 CI 检查）</strong>：<code>domains/A</code> 只能 import <code>domains/B</code> 的 <code>service.py</code> 和 <code>events.py</code>，<strong>禁止</strong>直接 import <code>B/models.py</code> 或 <code>B/repository.py</code>。这一条让&quot;以后能不能拆服务&quot;从&quot;要重写&quot;变成&quot;改个 HTTP 客户端&quot;。</p><hr/><h2 id="3-多租户与数据隔离-多商户平台的头号安全难点" class="sec-h2">3. 多租户与数据隔离（多商户平台的头号安全难点）</h2><h3 id="3-1-方案对比" class="sec-h3">3.1 方案对比</h3><div class="table-wrap"><table><thead><tr><th>方案</th><th>隔离强度</th><th>成本</th><th>适用</th></tr></thead><tbody><tr><td>独立库 per 商家</td><td>最强</td><td>极高（几千商家 = 几千库，迁移/统计灾难）</td><td>大客户定制</td></tr><tr><td>共享库 + 独立 Schema</td><td>强</td><td>高（连接池爆炸，DDL 要跑 N 次）</td><td>中量级、强合规</td></tr><tr><td><strong>共享库 + 共享表 + <code>merchant_id</code> 列</strong></td><td>中（靠代码保证）</td><td><strong>低</strong></td><td><strong>本方案</strong></td></tr></tbody></table></div><p>选第三种，但用<strong>四道防线</strong>把&quot;靠代码保证&quot;变成&quot;靠机制保证&quot;：</p><h3 id="3-2-四道防线" class="sec-h3">3.2 四道防线</h3><p><strong>防线一：租户上下文由中间件注入，不允许从请求参数取</strong></p><pre><code class="language-python"># 从 JWT 解析 merchant_id，写入 contextvar。绝不接受 query/body 里传的 merchant_id
+@asynccontextmanager
+async def tenant_ctx(merchant_id: int | None):
+    token = _current_tenant.set(merchant_id)
+    try:
+        yield
+    finally:
+        _current_tenant.reset(token)</code></pre><p><strong>防线二：SQLAlchemy 自动注入过滤条件（<code>with_loader_criteria</code> + <code>do_orm_execute</code>）</strong></p><pre><code class="language-python">@event.listens_for(Session, &quot;do_orm_execute&quot;)
+def _add_tenant_filter(execute_state):
+    if not execute_state.is_select or execute_state.execution_options.get(&quot;skip_tenant&quot;):
+        return
+    tenant = _current_tenant.get()
+    if tenant is None:
+        return
+    execute_state.statement = execute_state.statement.options(
+        with_loader_criteria(
+            TenantMixin,                      # 所有含 merchant_id 的模型继承它
+            lambda cls: cls.merchant_id == tenant,
+            include_aliases=True,
+        )
+    )</code></pre><p>这样即使开发者忘了写 <code>where merchant_id = ?</code>，ORM 层也会补上。<strong>但原生 SQL（<code>text()</code>）绕不过去</strong>——所以：</p><p><strong>防线三：原生 SQL 必须走 <code>repository</code> 层统一入口</strong>，CI 里用 AST 扫描 <code>app/domains/**</code> 下除 <code>repository.py</code> 外是否出现 <code>text(</code> / <code>execute(</code>，出现就 fail。</p><p><strong>防线四：越权专项测试</strong>。每个商家端接口配一条自动化用例：用商家 A 的 Token 访问商家 B 的资源 ID，断言返回 403/404。这条用例应该在 CI 里强制跑，新接口没写就 fail（覆盖率检查）。</p><h3 id="3-3-权限模型" class="sec-h3">3.3 权限模型</h3><ul><li><strong>RBAC</strong>：<code>user</code> → <code>role</code> → <code>permission</code>，权限点用 <code>resource:action</code> 命名（<code>order:ship</code>、<code>settlement:view</code>）。</li><li><strong>数据权限独立于功能权限</strong>：有 <code>order:view</code> 不代表能看所有订单，还要过租户过滤。这两个必须分开建模，混在一起是典型的设计错误。</li><li><strong>平台侧超管操作必须留痕</strong>：<code>operation_log</code> 表记录操作人、IP、前后值 diff、原因。涉及资金的操作（调佣金率、手动结算）要求二次确认 + 双人复核（maker-checker）。</li></ul><hr/><h2 id="4-核心数据模型" class="sec-h2">4. 核心数据模型</h2><h3 id="4-1-建模的三个硬约束" class="sec-h3">4.1 建模的三个硬约束</h3><ol><li><strong>金额全 <code>BIGINT</code>（分）</strong>，字段名统一 <code>*_amount</code> / <code>*_price</code>，禁止 <code>float</code>。</li><li><strong>订单表存&quot;下单时的快照&quot;，不存外键引用</strong>：商品标题、图片、单价、优惠明细全部冗余到 <code>order_item</code>。商品改价改名后，历史订单必须保持原样——这不是冗余，是法律凭证要求。</li><li><strong>状态字段用 <code>TINYINT</code> + 代码枚举</strong>，不用 MySQL <code>ENUM</code>（改枚举要 DDL，线上锁表）。</li></ol><h3 id="4-2-核心表-节选关键字段" class="sec-h3">4.2 核心表（节选关键字段）</h3><p><strong>商户域</strong></p><pre><code class="language-sql">CREATE TABLE merchant (
+  id              BIGINT PRIMARY KEY AUTO_INCREMENT,
+  merchant_no     VARCHAR(32)  NOT NULL UNIQUE,
+  name            VARCHAR(128) NOT NULL,
+  status          TINYINT      NOT NULL DEFAULT 0,  -- 0待审 1正常 2冻结 3清退
+  commission_rate DECIMAL(6,4) NOT NULL DEFAULT 0.0500, -- 平台默认佣金率，可在类目/活动层覆盖
+  settlement_cycle TINYINT     NOT NULL DEFAULT 7,  -- T+N 结算周期
+  created_at      DATETIME(3)  NOT NULL,
+  KEY idx_status (status)
+);</code></pre><p><strong>库存域——三态库存是核心</strong></p><pre><code class="language-sql">CREATE TABLE sku_stock (
+  sku_id     BIGINT PRIMARY KEY,
+  merchant_id BIGINT NOT NULL,
+  total      INT NOT NULL DEFAULT 0,          -- 总库存（商家设置的可售总量）
+  locked     INT NOT NULL DEFAULT 0,          -- 已锁定（下单未支付）
+  sold       INT NOT NULL DEFAULT 0,          -- 已售出（支付成功）
+  version    BIGINT NOT NULL DEFAULT 0,
+  updated_at DATETIME(3) NOT NULL,
+  CONSTRAINT ck_stock_nonneg CHECK (locked &gt;= 0 AND sold &gt;= 0 AND total &gt;= locked + sold)
+);
+
+-- 库存流水：任何一次变动都必须有记录，用于对账与回滚溯源
+CREATE TABLE stock_log (
+  id         BIGINT PRIMARY KEY AUTO_INCREMENT,
+  sku_id     BIGINT NOT NULL,
+  biz_type   VARCHAR(24) NOT NULL,   -- ORDER_LOCK/ORDER_PAY/ORDER_CANCEL/REFUND/ADJUST
+  biz_no     VARCHAR(64) NOT NULL,   -- 订单号/操作单号
+  delta_total INT NOT NULL DEFAULT 0,
+  delta_locked INT NOT NULL DEFAULT 0,
+  delta_sold  INT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL,
+  UNIQUE KEY uk_biz (biz_type, biz_no, sku_id)   -- 幂等：同一业务单号同一 SKU 只记一次
+);</code></pre><blockquote><code>uk_biz</code> 这个唯一键是<strong>幂等的最后一道保险</strong>：重复消费导致重复扣减时，流水插入失败 → 整个事务回滚 → 库存不会被多扣。强烈建议所有资金/库存类流水表都加业务唯一键。</blockquote><p><strong>交易域——父子订单模型（B2B2C 的核心）</strong></p><pre><code class="language-sql">CREATE TABLE parent_order (            -- 用户视角：一次结算 = 一个父单
+  id            BIGINT PRIMARY KEY AUTO_INCREMENT,
+  order_no      VARCHAR(32) NOT NULL UNIQUE,
+  buyer_id      BIGINT NOT NULL,
+  total_amount  BIGINT NOT NULL,       -- 商品总额
+  discount_amount BIGINT NOT NULL,     -- 总优惠（含平台券+店铺券）
+  freight_amount BIGINT NOT NULL,
+  pay_amount    BIGINT NOT NULL,       -- 实付
+  status        TINYINT NOT NULL,      -- 见状态机
+  created_at    DATETIME(3) NOT NULL,
+  KEY idx_buyer_time (buyer_id, created_at DESC)
+);
+
+CREATE TABLE sub_order (               -- 商家视角：按商家拆
+  id            BIGINT PRIMARY KEY AUTO_INCREMENT,
+  sub_order_no  VARCHAR(32) NOT NULL UNIQUE,
+  parent_order_no VARCHAR(32) NOT NULL,
+  merchant_id   BIGINT NOT NULL,
+  goods_amount  BIGINT NOT NULL,       -- 拆分后商品金额
+  discount_amount BIGINT NOT NULL,     -- 分摊到的优惠
+  freight_amount BIGINT NOT NULL,
+  pay_amount    BIGINT NOT NULL,
+  commission_amount BIGINT NOT NULL,   -- 平台佣金（下单时按规则快照，不实时算）
+  merchant_receivable BIGINT NOT NULL, -- 商家应收 = pay - commission - 其他扣项
+  status        TINYINT NOT NULL,
+  KEY idx_merchant_time (merchant_id, created_at DESC),  -- 商家后台列表必用
+  KEY idx_parent (parent_order_no),
+  KEY idx_status_time (status, created_at)               -- 超时关单扫描必用
+);</code></pre><blockquote>关键点：<strong><code>commission_amount</code> 在下单时就算好并落库</strong>。不要在结算时再算——佣金规则会变，结算时重算会让历史订单金额漂移，对账永远对不平。</blockquote><p><strong>支付域与结算域</strong></p><pre><code class="language-sql">CREATE TABLE payment (
+  id           BIGINT PRIMARY KEY AUTO_INCREMENT,
+  payment_no   VARCHAR(32) NOT NULL UNIQUE,   -- 平台支付单号
+  parent_order_no VARCHAR(32) NOT NULL,       -- 一个父单一个支付单（合并支付）
+  buyer_id     BIGINT NOT NULL,
+  amount       BIGINT NOT NULL,
+  channel      VARCHAR(16) NOT NULL,          -- WECHAT/ALIPAY/BALANCE
+  channel_txn_id VARCHAR(64),                 -- 渠道流水号，回调写入
+  status       TINYINT NOT NULL,               -- 0待支付 1支付中 2成功 3失败 4已关闭 5部分退款 6全额退款
+  paid_at      DATETIME(3),
+  version      BIGINT NOT NULL DEFAULT 0,
+  UNIQUE KEY uk_channel_txn (channel, channel_txn_id)  -- 防止同渠道流水重复入账
+);
+
+CREATE TABLE account_flow (                    -- 复式记账流水，资金真相唯一来源
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT,
+  account_type TINYINT NOT NULL,     -- 1买家 2商家 3平台佣金 4平台手续费 5渠道
+  account_id  BIGINT NOT NULL,       -- 商家ID / 0表示平台
+  direction   TINYINT NOT NULL,      -- 1收入 -1支出
+  amount      BIGINT NOT NULL,
+  biz_type    VARCHAR(24) NOT NULL,  -- PAY/COMMISSION/SETTLE/REFUND/ADJUST
+  biz_no      VARCHAR(64) NOT NULL,
+  balance_after BIGINT NOT NULL,     -- 快照，便于审计（余额以此为准需校验）
+  created_at  DATETIME(3) NOT NULL,
+  UNIQUE KEY uk_idem (biz_type, biz_no, account_type, account_id)  -- 幂等
+);</code></pre><h3 id="4-3-er-关系-文字版" class="sec-h3">4.3 ER 关系（文字版）</h3><pre><code>merchant 1─n sku ──1 sku_stock
+buyer    1─n cart_item ──n sku
+parent_order 1─n sub_order 1─n order_item ──1 sku(快照)
+parent_order 1─1 payment 1─n refund
+sub_order 1─n settlement_detail ──n settlement_bill ──1 merchant
+account_flow 关联 biz_no 到 payment/refund/settlement_bill</code></pre><hr/><h2 id="5-难点一-库存超卖与并发控制" class="sec-h2">5. 难点一：库存超卖与并发控制</h2><h3 id="5-1-问题本质" class="sec-h3">5.1 问题本质</h3><p>超卖不是因为&quot;没加锁&quot;，而是因为<strong>扣减动作不是原子的</strong>：</p><pre><code>T1: 读 available = 1
+T2: 读 available = 1        ← 并发读到同一个值
+T1: 写 available = 0
+T2: 写 available = 0        ← 两单都成功，卖出 2 件，超卖 1 件</code></pre><p>DB 层面用行锁能解决，但<strong>秒杀场景下 <code>SELECT ... FOR UPDATE</code> 会把热点行变成单点瓶颈</strong>：5000 QPS 抢 1 个 SKU，全部串行等锁，DB 连接池瞬间打满，然后整个数据库不可用（不只是这个 SKU）。这是&quot;解决超卖反而搞崩系统&quot;的经典路径。</p><h3 id="5-2-三种方案对比" class="sec-h3">5.2 三种方案对比</h3><div class="table-wrap"><table><thead><tr><th>方案</th><th>原理</th><th>优点</th><th>致命缺点</th></tr></thead><tbody><tr><td>DB 行锁 <code>FOR UPDATE</code></td><td>串行化</td><td>绝对准确</td><td>热点行串行，吞吐 ≈ 单行 TPS（几百）</td></tr><tr><td>DB 条件更新（乐观）</td><td><code>UPDATE ... WHERE available &gt;= n</code></td><td>无锁、准确、简单</td><td>高冲突时大量失败重试，DB CPU 打满</td></tr><tr><td><strong>Redis 预扣 + DB 异步落库</strong></td><td>内存原子扣减，MQ 异步同步</td><td>吞吐 10w+</td><td>需处理 Redis/DB 不一致、Redis 宕机</td></tr></tbody></table></div><p><strong>推荐：分级使用，不是一刀切。</strong></p><ul><li><strong>普通商品</strong>（并发 &lt; 50/s）：直接 DB 条件更新，够用，简单可靠，<strong>不要为了&quot;高并发&quot;提前上 Redis</strong>。</li><li><strong>秒杀/大促商品</strong>（并发 &gt; 500/s）：Redis 预扣 + MQ 异步落库。</li><li><strong>超热点单品</strong>（如 1 台 iPhone 抢 10000 人）：再加<strong>库存分桶</strong>。</li></ul><h3 id="5-3-推荐方案-redis-lua-原子预扣" class="sec-h3">5.3 推荐方案：Redis Lua 原子预扣</h3><p><strong>核心：把「判断够不够」和「扣减」合成一个原子操作。</strong></p><pre><code class="language-lua">-- KEYS[1] = stock:{sku_id}  (Hash: total / locked / sold)
+-- ARGV[1] = 扣减数量
+-- 返回： &gt;=0 表示剩余可售；-1 未预热；-2 库存不足
+local key  = KEYS[1]
+local qty  = tonumber(ARGV[1])
+local total  = tonumber(redis.call(&#x27;HGET&#x27;, key, &#x27;total&#x27;))
+local locked = tonumber(redis.call(&#x27;HGET&#x27;, key, &#x27;locked&#x27;))
+local sold   = tonumber(redis.call(&#x27;HGET&#x27;, key, &#x27;sold&#x27;))
+
+if total == nil then return -1 end
+local available = total - locked - sold
+if available &lt; qty then return -2 end
+
+redis.call(&#x27;HINCRBY&#x27;, key, &#x27;locked&#x27;, qty)
+return available - qty</code></pre><p><strong>Python 侧调用（注意三个坑）</strong>：</p><pre><code class="language-python">import hashlib
+from redis.asyncio import Redis
+
+_STOCK_LUA = open(&quot;app/domains/inventory/lua/stock_lock.lua&quot;, &quot;rb&quot;).read()
+_STOCK_LUA_SHA = hashlib.sha1(_STOCK_LUA).hexdigest()
+
+async def try_lock_stock(redis: Redis, sku_id: int, qty: int) -&gt; int:
+    key = f&quot;stock:{{{sku_id}}}&quot;          # 坑1：hash tag 保证 Cluster 同 slot
+    try:
+        return await redis.evalsha(_STOCK_LUA_SHA, 1, key, qty)
+    except Exception as e:
+        if &quot;NOSCRIPT&quot; in str(e):         # 坑2：Redis 重启后脚本缓存丢失
+            return await redis.eval(_STOCK_LUA, 1, key, qty)
+        raise
+    # 坑3：decode_responses=True 时返回值是 str，必须 int() 转换比较</code></pre><p><strong>为什么用 Hash 存三态而不是单个计数器</strong>：单个 <code>DECR</code> 计数器只能表达&quot;剩余&quot;，无法区分&quot;已锁定待支付&quot;和&quot;已售出&quot;。退款时要区分该退到哪个池子，单计数器做不到，会导致 <code>total</code> 与 <code>sold</code> 永久性失衡。</p><p><strong>DB 落库（异步 + 幂等）</strong>：</p><pre><code class="language-sql">-- 条件更新，天然原子；影响行数 0 = 失败，不需要 version 字段
+UPDATE sku_stock
+   SET locked = locked + :qty, updated_at = NOW(3)
+ WHERE sku_id = :sku_id
+   AND total - locked - sold &gt;= :qty;</code></pre><blockquote>这里<strong>故意不用 <code>WHERE version = ?</code></strong>。乐观锁版本号在高冲突场景会大量无谓失败（A 改完 B 的版本就过期了，即使库存充足也失败）。条件更新只在&quot;库存真不够&quot;时失败，冲突成本最低。这是实战优化点，不是教科书写法。</blockquote><h3 id="5-4-库存流转全景-三态与回滚对称性" class="sec-h3">5.4 库存流转全景（三态与回滚对称性）</h3><div class="table-wrap"><table><thead><tr><th>事件</th><th>locked</th><th>sold</th><th>total</th><th>说明</th></tr></thead><tbody><tr><td>下单成功（预扣）</td><td>+n</td><td>—</td><td>—</td><td>Redis Lua 原子扣减，DB 异步落库</td></tr><tr><td>支付成功</td><td>-n</td><td>+n</td><td>—</td><td>锁定转已售，<strong>不再判断库存</strong></td></tr><tr><td>超时 / 主动取消</td><td>-n</td><td>—</td><td>—</td><td>回到可售池</td></tr><tr><td>退款（未发货）</td><td>—</td><td>-n</td><td>+n</td><td>库存回补</td></tr><tr><td>商家调整库存</td><td>—</td><td>—</td><td>±n</td><td>后台操作，写 stock_log(ADJUST)</td></tr></tbody></table></div><p>恒等式：<code>available = total - locked - sold</code>。任何时刻都必须满足 <code>total &gt;= locked + sold</code> 且三项非负。</p><p><strong>回滚不对称是这类系统最常出事的地方</strong>，必须遵守三条：</p><ol><li><strong>回滚按 <code>biz_no</code> 幂等</strong>：<code>stock_log</code> 的 <code>uk_biz</code> 唯一键保证&quot;同一个订单号同一个 SKU 只能锁一次、只能释放一次&quot;。</li><li><strong>支付成功与关单互斥</strong>：两者都会尝试动库存，靠订单状态 CAS 保证只有一个成功（见 6.3 节）。</li><li><strong>每次变动后校验约束</strong>：<code>total &gt;= locked + sold</code> 且各项非负。DB 的 <code>CHECK</code> 约束 + Redis 侧的 Lua 返回值校验，双保险。任何一次违反都说明有 bug，立即告警而不是&quot;修数据&quot;。</li></ol><h3 id="5-5-redis-与-db-不一致怎么办" class="sec-h3">5.5 Redis 与 DB 不一致怎么办</h3><p>三种不一致来源与处理：</p><div class="table-wrap"><table><thead><tr><th>场景</th><th>表现</th><th>处理</th></tr></thead><tbody><tr><td>预扣成功、MQ 落库失败</td><td>Redis 扣了，DB 没扣 → 少卖</td><td>Outbox 保证消息不丢（第 7 章）；对账 Job 用 <code>stock_log</code> 重放补齐</td></tr><tr><td>Redis 宕机丢数据</td><td>DB 有库存，Redis 显示 0 → 全站缺货</td><td>启动时从 DB 全量重建热 SKU；冷 SKU 懒加载（miss 时从 DB 读并 <code>SETNX</code> 回填）</td></tr><tr><td>回滚多扣/多还</td><td>库存虚高 → 超卖</td><td><code>stock_log</code> 与 <code>sku_stock</code> 定时对账，<code>SUM(delta_locked)</code> 必须等于 <code>locked</code></td></tr></tbody></table></div><p><strong>对账 Job（每 5 分钟，只跑异常 SKU）</strong>：</p><pre><code class="language-sql">-- 找出库存与流水不一致的 SKU
+SELECT s.sku_id,
+       s.locked,
+       COALESCE(SUM(l.delta_locked), 0) AS log_locked
+  FROM sku_stock s
+  LEFT JOIN stock_log l ON l.sku_id = s.sku_id
+ GROUP BY s.sku_id, s.locked
+HAVING s.locked &lt;&gt; COALESCE(SUM(l.delta_locked), 0)
+ LIMIT 200;</code></pre><p>发现差异 → 告警 + 落 <code>stock_repair_task</code>，由人工确认后修，<strong>不要自动改库存</strong>。自动修会把一次 bug 变成一次事故。</p><h3 id="5-6-超热点-sku-库存分桶" class="sec-h3">5.6 超热点 SKU：库存分桶</h3><p>单 key 在 Redis Cluster 里也是单分片单线程，10w QPS 打一个 key 依然会顶到上限（单分片约 10–15w ops/s，但延迟会飙升）。</p><p><strong>分桶方案</strong>：把 1000 库存拆成 10 个桶（每桶 100），请求按 <code>hash(用户ID) % 10</code> 打散到 <code>stock:{sku}:0..9</code>，任一桶扣减成功即可。</p><ul><li>优点：吞吐 ×10</li><li>代价：<strong>会出现&quot;少卖&quot;</strong>——某个桶空了但其他桶还有货，用户看到&quot;已售罄&quot;。</li><li>缓解：桶空时轮询其他桶（最多 3 次），把少卖率压到 0.1% 以下；活动结束后把剩余库存回流。</li></ul><p><strong>明确的取舍：宁可少卖，不可超卖。</strong> 超卖要赔付、要客诉、要改数据；少卖只是损失几单 GMV。这是电商行业的默认选择，不要在评审时纠结。</p><h3 id="5-7-验收标准" class="sec-h3">5.7 验收标准</h3><ul><li>5000 并发抢 100 库存：<code>sku_stock.locked + sold</code> 精确等于 100（允许少卖，不允许超卖 1 件）</li><li><code>stock_log</code> 条数 = 成功下单数，<code>SUM(delta_locked)</code> = <code>locked</code></li><li>Redis 与 DB 库存差异 = 0（MQ 落库延迟 &lt; 1s 内）</li><li>全程无 DB 死锁日志、无连接池超时</li></ul><hr/><h2 id="6-难点二-秒杀与大促高并发" class="sec-h2">6. 难点二：秒杀与大促高并发</h2><h3 id="6-1-设计前提-秒杀不是-优化下单接口" class="sec-h3">6.1 设计前提：秒杀不是&quot;优化下单接口&quot;</h3><p>秒杀的本质是<strong>把 100 万次请求收敛成 100 次有效操作</strong>。如果思路是&quot;让下单接口更快&quot;，那么无论怎么优化，DB 都会被打穿。正确的思路是<strong>在请求到达 DB 之前就丢掉 99.99% 的请求</strong>。</p><h3 id="6-2-六层漏斗" class="sec-h3">6.2 六层漏斗</h3><pre><code>1,000,000 请求
+   │  ① CDN / 静态化：商品详情、活动页静态 HTML，命中率 &gt; 95%
+   ▼
+  50,000 到网关
+   │  ② 网关限流：按 IP / 用户 / SKU 三维令牌桶，超出直接 429（或排队）
+   ▼
+  20,000 到应用
+   │  ③ 前置校验：活动时间、用户资格、黑名单、重复提交（Redis SETNX 用户级锁）
+   ▼
+  20,000 到 Redis
+   │  ④ Lua 原子扣减库存（热点分桶）→ 失败即刻返回&quot;已抢光&quot;
+   ▼
+    100 扣减成功
+   │  ⑤ 写 MQ 削峰（立即返回&quot;排队中&quot;，不阻塞）
+   ▼
+    100 异步建单（Worker 限速消费，保护 DB）
+   │  ⑥ 订单创建 → 通知用户 → 15 分钟未支付释放库存
+   ▼
+    完成</code></pre><p><strong>每一层都要有明确的&quot;丢弃&quot;语义和返回文案</strong>，否则用户只会看到转圈然后超时——这是最差的体验，比直接告诉他&quot;卖完了&quot;差得多。</p><h3 id="6-3-关键实现" class="sec-h3">6.3 关键实现</h3><p><strong>① 网关层限流：Redis 滑动窗口（比固定窗口准确，避免临界突刺）</strong></p><pre><code class="language-lua">-- KEYS[1] = 限流 key，ARGV[1] = 窗口毫秒, ARGV[2] = 阈值, ARGV[3] = 当前时间戳ms
+local key, window, limit, now = KEYS[1], tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3])
+redis.call(&#x27;ZREMRANGEBYSCORE&#x27;, key, 0, now - window)
+local count = redis.call(&#x27;ZCARD&#x27;, key)
+if count &gt;= limit then return 0 end
+redis.call(&#x27;ZADD&#x27;, key, now, now .. &#x27;-&#x27; .. math.random())
+redis.call(&#x27;PEXPIRE&#x27;, key, window)
+return 1</code></pre><blockquote>坑：<code>ZADD</code> 的 member 必须唯一，否则同一毫秒的并发请求会被合并成一条，导致限流偏松。用 <code>时间戳-随机数</code>。</blockquote><p><strong>② 用户级防重：下单幂等，从入口堵住</strong></p><pre><code class="language-python"># 同一用户对同一活动同一 SKU，5 秒内只允许一次请求
+ok = await redis.set(f&quot;seckill:dup:{activity_id}:{user_id}&quot;, 1, nx=True, ex=5)
+if not ok:
+    raise BizError(40009, &quot;请勿重复提交&quot;)</code></pre><p><strong>③ 令牌预发放（可选，用于&quot;整点开抢&quot;）</strong></p><p>大促整点，所有请求在同一秒涌入。可以在开抢前 10 秒，按库存的 1.2 倍向等待队列用户发放&quot;入场令牌&quot;，无令牌的请求在网关层直接返回&quot;本轮已满&quot;。这把&quot;瞬时并发&quot;摊平成&quot;5 秒内均匀到达&quot;。</p><p><strong>④ MQ 削峰：消费者并发必须受控</strong></p><pre><code class="language-python">@app.task(bind=True, max_retries=3, acks_late=True)
+def create_seckill_order(self, payload: dict):
+    # 消费并发由 worker 的 concurrency 控制（如 8），DB 连接池 = concurrency + 冗余
+    # 绝不能让消费者 concurrency 大于 DB 连接池，否则连接等待会把整个 worker 拖死
+    ...</code></pre><p><strong>⑤ 前端体验：三段式状态</strong></p><p><code>排队中 → 下单成功 / 已售罄</code>。用长轮询（每 500ms 查一次，最多 5 次）或 WebSocket 推送。<strong>不要用同步阻塞等待</strong>，网关连接数会爆。</p><h3 id="6-4-秒杀与库存的耦合陷阱" class="sec-h3">6.4 秒杀与库存的耦合陷阱</h3><p>秒杀库存必须<strong>独立于普通库存的预扣通道</strong>，否则大促夜秒杀会把普通商品的 Redis 连接和 Lua 执行时间占满：</p><ul><li>秒杀用<strong>独立 Redis 实例</strong>（或至少独立 DB index，但实例隔离更彻底）</li><li>秒杀商品在活动开始前 <code>total</code> 从 DB 同步到 Redis，活动结束后把 <code>locked/sold</code> 差异回写 DB 并做一次强对账</li><li>秒杀的 <code>sku_id</code> 与普通商品共享 <code>sku_stock</code> 表，但<strong>不共享 Redis key 命名空间</strong>，避免预热踩踏</li></ul><h3 id="6-5-少卖的回流机制" class="sec-h3">6.5 少卖的回流机制</h3><p>秒杀最常见的结局是&quot;库存有剩余但用户都显示售罄&quot;（桶空、请求失败、支付超时未释放）。必须有<strong>库存回流 Job</strong>：</p><pre><code>活动结束后：
+1. 统计 DB 中该 SKU 的 sold（真实售出）
+2. 剩余 = total - sold
+3. 若剩余 &gt; 0，触发&quot;返场&quot;（重新上架或开放购买）
+4. 若 Redis locked &gt; DB locked，说明有预扣未落库 → 强制以 DB 为准重建</code></pre><h3 id="6-6-压测方案-不是-跑个-jmeter" class="sec-h3">6.6 压测方案（不是&quot;跑个 JMeter&quot;）</h3><div class="table-wrap"><table><thead><tr><th>项</th><th>要求</th></tr></thead><tbody><tr><td>工具</td><td>k6 或 Locust（Python 团队用 Locust 改脚本更快）</td></tr><tr><td>场景</td><td>阶梯加压 100→1000→5000→10000，每档 3 分钟</td></tr><tr><td>观测</td><td>P99 延迟、错误率、DB QPS/TPS、Redis ops、连接池等待数、GC</td></tr><tr><td>通过标准</td><td>目标 QPS 下 P99 &lt; 300ms、错误率 &lt; 0.1%、无连接池耗尽</td></tr><tr><td>必须做</td><td><strong>故障注入</strong>：手动 kill 一个 Worker、断开 Redis 30 秒、MySQL 主从延迟 5 秒，看系统是否降级而非雪崩</td></tr></tbody></table></div><hr/><h2 id="7-难点三-支付与订单状态机" class="sec-h2">7. 难点三：支付与订单状态机</h2><h3 id="7-1-三套状态机-必须分清" class="sec-h3">7.1 三套状态机，必须分清</h3><p>这是最容易混乱的地方——很多人把订单状态和支付状态合成一个字段，结果退款、部分退款、拆单场景全乱。</p><div class="table-wrap"><table><thead><tr><th>状态机</th><th>状态流转</th><th>说明</th></tr></thead><tbody><tr><td>父订单（用户视角）</td><td><code>PENDING_PAY → PAID → (部分发货) → SHIPPED → COMPLETED</code>，另有 <code>CANCELLED / REFUNDING → REFUNDED / PARTIAL_REFUNDED</code></td><td>只管&quot;这笔钱付了没、货到没&quot;，是子单的<strong>聚合结果</strong></td></tr><tr><td>子订单（商家视角）</td><td><code>PENDING_PAY → PAID → MERCHANT_CONFIRMED → SHIPPED → RECEIVED → COMPLETED</code>，另有 <code>CANCELLED / REFUNDING → REFUNDED / PARTIAL_REFUNDED</code></td><td>每个商家独立履约、独立退款</td></tr><tr><td>支付单（资金视角）</td><td><code>INIT → PAYING → SUCCESS → (PARTIAL_REFUND) → REFUNDED</code>，另有 <code>FAILED / CLOSED</code></td><td>与订单解耦，一个支付单对应一个父单</td></tr></tbody></table></div><p><strong>父子订单状态不能互相推导，只能各自流转 + 汇总</strong>：</p><ul><li>父单 <code>PAID</code> 的前提是 <code>payment.status = SUCCESS</code>，而不是&quot;所有子单都 PAID&quot;（子单可能因为拆单失败被单独取消）</li><li>父单 <code>COMPLETED</code> = 所有子单 <code>COMPLETED</code>，这是<strong>聚合</strong>，由事件驱动更新，不是查询时实时算</li><li>退款只作用于子单（按商家退），父单状态由子单聚合</li></ul><h3 id="7-2-状态机必须表驱动-强制校验" class="sec-h3">7.2 状态机必须表驱动 + 强制校验</h3><pre><code class="language-python">ORDER_TRANSITIONS: dict[int, set[int]] = {
+    PENDING_PAY: {PAID, CANCELLED},
+    PAID:        {MERCHANT_CONFIRMED, REFUNDING, CANCELLED},   # 未发货可取消
+    MERCHANT_CONFIRMED: {SHIPPED, REFUNDING},
+    SHIPPED:     {RECEIVED, REFUNDING},
+    RECEIVED:    {COMPLETED, REFUNDING},
+    COMPLETED:   {REFUNDING},
+    REFUNDING:   {REFUNDED, PARTIAL_REFUNDED, PAID},           # 退款失败可回退
+    CANCELLED:   set(),
+    REFUNDED:    set(),
+}
+
+async def transit(order_no: str, from_status: int, to_status: int, ctx: dict):
+    if to_status not in ORDER_TRANSITIONS.get(from_status, set()):
+        raise BizError(40901, f&quot;非法状态流转 {from_status} -&gt; {to_status}&quot;)
+    # 核心：CAS 更新，把&quot;校验&quot;和&quot;更新&quot;合成原子操作，防并发双写
+    rows = await db.execute(
+        update(SubOrder)
+        .where(SubOrder.sub_order_no == order_no, SubOrder.status == from_status)
+        .values(status=to_status, updated_at=func.now(3))
+    )
+    if rows.rowcount != 1:
+        raise BizError(40902, &quot;订单状态已变更，请刷新&quot;)   # 并发冲突，让前端重试</code></pre><p><strong>为什么 <code>WHERE status = from_status</code> 是必须的</strong>：两个请求同时把订单从 <code>PAID</code> 改成 <code>REFUNDING</code> 和 <code>SHIPPED</code>，只靠先查后改会双写成功，产生&quot;已发货又退款&quot;的脏数据。CAS 让第二个请求失败。</p><h3 id="7-3-支付回调-四个必须解决的问题" class="sec-h3">7.3 支付回调：四个必须解决的问题</h3><div class="table-wrap"><table><thead><tr><th>问题</th><th>后果</th><th>方案</th></tr></thead><tbody><tr><td>重复通知</td><td>重复发货、重复加积分</td><td>幂等表 + 状态 CAS</td></tr><tr><td>乱序通知（先收到&quot;成功&quot;再收到&quot;处理中&quot;）</td><td>状态被回退</td><td>只允许向前流转 + 渠道流水号唯一</td></tr><tr><td>漏通知</td><td>用户付了钱，订单还是待支付</td><td>主动查单（定时 + 用户点击&quot;我已支付&quot;）</td></tr><tr><td>伪造通知</td><td>资金损失</td><td>验签 + 金额校验 + 商户号校验</td></tr></tbody></table></div><p><strong>回调处理五步（顺序不能换）</strong>：</p><pre><code class="language-python">async def handle_notify(channel: str, raw: bytes, headers: dict):
+    # 1. 验签（最先做，验签失败直接 400，不写任何库）
+    payload = ChannelFactory.get(channel).verify_and_parse(raw, headers)
+
+    # 2. 幂等表：同一条渠道通知只处理一次
+    #    INSERT IGNORE INTO pay_notify_log(channel, notify_id) VALUES (?, ?)
+    #    重复插入失败 → 直接返回 success（必须返回成功，否则渠道一直重试）
+    if not await save_notify_once(channel, payload.notify_id):
+        return {&quot;code&quot;: &quot;SUCCESS&quot;}
+
+    # 3. 金额与商户校验（防篡改/防串单）
+    payment = await get_payment(payload.out_trade_no)
+    if payment.amount != payload.amount:
+        alert(&quot;AMOUNT_MISMATCH&quot;, payment.payment_no)
+        return {&quot;code&quot;: &quot;FAIL&quot;}          # 不回 success，让人工介入
+
+    # 4. CAS 更新支付单：只有 INIT/PAYING 才允许变 SUCCESS
+    affected = await db.execute(
+        update(Payment)
+        .where(Payment.payment_no == payment.payment_no,
+               Payment.status.in_([INIT, PAYING]))
+        .values(status=SUCCESS, channel_txn_id=payload.txn_id, paid_at=payload.paid_at)
+    )
+
+    # 5. 同事务写 Outbox（订单置为 PAID、加销量、通知商家都是下游异步做）
+    if affected.rowcount == 1:
+        await write_outbox(&quot;payment.succeeded&quot;, {...})
+
+    return {&quot;code&quot;: &quot;SUCCESS&quot;}    # 无论是否首次处理，都返回成功</code></pre><blockquote><strong>最容易踩的坑</strong>：幂等表插入用普通 <code>INSERT</code>，遇到重复键抛异常，异常被全局 handler 转成 500 → 渠道认为失败 → 每 30 秒重试一次，持续 24 小时。必须用 <code>INSERT IGNORE</code> / <code>ON DUPLICATE KEY UPDATE</code>，且<strong>永远返回 200 + success</strong>。</blockquote><h3 id="7-4-超时关单-双保险" class="sec-h3">7.4 超时关单：双保险</h3><p><strong>单一方案的失效场景</strong>：</p><ul><li>只用延迟队列：MQ 消息丢了 / 消费者故障 → 订单永久挂起，库存永久锁定</li><li>只用定时扫描：扫全表慢，10 万待支付订单每 5 分钟扫一次，DB 压力大</li></ul><p><strong>双保险</strong>：</p><pre><code class="language-python"># 主：延迟消息（RabbitMQ TTL + DLX），15 分钟精确触发
+publish_delay(&quot;order.timeout&quot;, {&quot;parent_order_no&quot;: no}, delay_ms=15 * 60 * 1000)
+
+# 备：每 5 分钟扫描&quot;超时但未关闭&quot;的订单（走覆盖索引 idx_status_time，只扫一小段）
+SELECT sub_order_no FROM sub_order
+ WHERE status = PENDING_PAY
+   AND created_at &lt; NOW(3) - INTERVAL 16 MINUTE
+ ORDER BY created_at LIMIT 500;</code></pre><p>两者都调用<strong>同一个</strong> <code>close_order(order_no, reason)</code>，内部靠状态 CAS 保证只成功一次：</p><pre><code class="language-python">async def close_order(no: str, reason: str):
+    affected = update(SubOrder).where(no=no, status=PENDING_PAY).values(status=CANCELLED)
+    if affected.rowcount == 0:
+        return            # 已支付或已关闭，直接退出（不能报错，否则延迟消息会无限重试）
+    await write_outbox(&quot;order.closed&quot;, {&quot;sub_order_no&quot;: no, &quot;reason&quot;: reason})</code></pre><p><strong>竞态</strong>：用户在第 15 分钟整支付成功，关单任务同时执行。CAS 保证只有一方成功；若关单先成功，支付回调发现订单已取消 → 触发<strong>自动退款</strong>（这是必须有的兜底逻辑，<code>payment.succeeded</code> 消费者里要检查订单状态）。</p><h3 id="7-5-退款" class="sec-h3">7.5 退款</h3><ul><li><strong>退款单独立建模</strong>：<code>refund(refund_no, payment_no, sub_order_no, amount, reason, status)</code>，一个支付单可多次部分退款，累计退款额不得超过支付额（DB 层用 <code>SUM</code> 校验 + 应用层校验）</li><li><strong>退款也走原路</strong>：微信/支付宝退款接口 + 异步退款结果通知，同样需要幂等</li><li><strong>退款成功后要做的</strong>：子单状态 → <code>REFUNDED</code>、库存回补（若未发货）、分账冲正（第 8 章）、优惠券是否退还（策略：整单退才退券）</li><li><strong>退款失败不是异常，是常态</strong>（渠道余额不足、卡已注销）→ 转人工处理队列，<strong>不要自动重试 10 次</strong>，会触发渠道风控</li></ul><h3 id="7-6-对账-t-1" class="sec-h3">7.6 对账（T+1）</h3><pre><code>1. 下载渠道账单（微信/支付宝对账单文件，或调用账单 API）
+2. 解析为 (渠道流水号, 金额, 状态, 手续费)
+3. 与本地 payment / refund 按 channel_txn_id 匹配
+4. 差异分类：
+   本地有渠道无 → 长款/掉单，查是否漏通知
+   渠道有本地无 → 严重！可能被刷，立即告警
+   金额不一致   → 最高优先级人工介入
+   状态不一致   → 以渠道为准，修正本地
+5. 生成对账报告，差异 &gt; 0 时阻断当日结算打款</code></pre><blockquote>对账文件可能是 GBK 编码、可能带 BOM、金额单位可能是元而不是分。这三个坑每个电商项目都会踩，提前写好解析器并加单测。</blockquote><h3 id="7-7-验收标准" class="sec-h3">7.7 验收标准</h3><ul><li>同一笔回调重放 100 次：<code>payment</code> 记录 1 条、<code>account_flow</code> 1 条、订单状态不变</li><li>制造&quot;关单与支付同时发生&quot;1000 次：不出现&quot;已取消但已扣款&quot;的孤儿状态（或出现后 100% 自动退款）</li><li>人为删除延迟消息：定时扫描在 20 分钟内补齐关单</li><li>对账：连续 7 天差异率为 0</li></ul><hr/><h2 id="8-难点四-分布式事务与最终一致性" class="sec-h2">8. 难点四：分布式事务与最终一致性</h2><h3 id="8-1-先说死结论" class="sec-h3">8.1 先说死结论</h3><p><strong>Python 生态没有生产级 TCC/Seata。</strong> 不要去找，找不到。所有跨进程写操作只能用这三个：</p><ol><li><strong>本地消息表（Outbox）</strong> —— 事务性发件箱，保证&quot;业务写了，消息一定发&quot;</li><li><strong>消费幂等</strong> —— 消息重复不产生副作用</li><li><strong>定时补偿/对账</strong> —— 兜底，处理&quot;消息发了但消费失败&quot;</li></ol><h3 id="8-2-下单链路的事务边界" class="sec-h3">8.2 下单链路的事务边界</h3><p>一次下单涉及：扣库存（Redis+DB）、锁优惠券、建父子订单、写支付单。<strong>这些必须在尽量少的本地事务里完成</strong>。</p><pre><code>事务 T1（单库，本地事务，必须原子）：
+  ├─ INSERT parent_order / sub_order / order_item
+  ├─ UPDATE coupon SET status=USED WHERE id=? AND status=UNUSED  (CAS)
+  └─ INSERT outbox(event=&#x27;order.created&#x27;, payload={子单, SKU, 数量})
+
+事务外（异步）：
+  └─ Worker 消费 order.created
+       ├─ DB 扣减 sku_stock（条件更新）
+       ├─ 写 stock_log
+       └─ 失败则重试 3 次 → 进死信 → 告警 + 自动取消订单并回滚优惠券</code></pre><p><strong>为什么把 DB 扣库存放到异步？</strong> 因为 Redis 已经预扣成功，DB 只是持久化，晚 1 秒不影响正确性（用户看到的可售数来自 Redis）。把它放进主事务会让下单 RT 从 20ms 涨到 80ms，且 DB 成为瓶颈。</p><p><strong>反过来，优惠券必须在主事务里锁</strong>——券是&quot;用了就没了&quot;的资源，异步锁会导致同一张券被两个订单同时使用。</p><h3 id="8-3-outbox-的完整实现-python" class="sec-h3">8.3 Outbox 的完整实现（Python）</h3><p><strong>表结构</strong></p><pre><code class="language-sql">CREATE TABLE outbox (
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT,
+  event_type  VARCHAR(48) NOT NULL,
+  aggregate_id VARCHAR(64) NOT NULL,
+  payload     JSON NOT NULL,
+  status      TINYINT NOT NULL DEFAULT 0,   -- 0待投递 1已投递 2失败
+  retry_count INT NOT NULL DEFAULT 0,
+  next_retry_at DATETIME(3) NOT NULL,
+  created_at  DATETIME(3) NOT NULL,
+  KEY idx_pending (status, next_retry_at)    -- 扫描索引，必须有
+);</code></pre><p><strong>生产者：与业务同事务写入</strong></p><pre><code class="language-python">async def create_order(db: AsyncSession, cmd: CreateOrderCmd):
+    async with db.begin():                      # 单事务
+        order = build_order(cmd)
+        db.add(order)
+        await db.flush()                        # 拿到 ID，尚未提交
+        db.add(Outbox(
+            event_type=&quot;order.created&quot;,
+            aggregate_id=order.sub_order_no,
+            payload=json.dumps(serialize(order)),
+            next_retry_at=now(),
+        ))
+    # 提交成功 = 订单和消息同时存在；提交失败 = 两者都不存在。没有第三种可能。</code></pre><p><strong>投递者：独立进程，扫描 + 发送 + 标记</strong></p><pre><code class="language-python">@app.task
+def relay_outbox():
+    with sync_session() as db:                       # Worker 用同步 Session
+        rows = db.execute(
+            select(Outbox).where(Outbox.status == 0,
+                                 Outbox.next_retry_at &lt;= now())
+            .order_by(Outbox.id).limit(200).with_for_update(skip_locked=True)
+        ).scalars().all()
+        for row in rows:
+            try:
+                mq.publish(row.event_type, row.payload, message_id=str(row.id))
+                row.status = 1
+            except Exception:
+                row.retry_count += 1
+                row.next_retry_at = now() + timedelta(seconds=2 ** min(row.retry_count, 8))
+                if row.retry_count &gt; 15:
+                    row.status = 2
+                    alert(&quot;OUTBOX_DEAD&quot;, row.id)
+        db.commit()</code></pre><blockquote><code>with_for_update(skip_locked=True)</code> 是这段的灵魂：多个 relay 实例并行跑时，互相跳过对方正在处理的行，天然实现&quot;分片消费&quot;，不会重复投递、不会互相阻塞。<strong>这一步很多人忘了加，导致多实例部署后消息重复发送。</strong></blockquote><p><strong>消费者：幂等表</strong></p><pre><code class="language-sql">CREATE TABLE consumed_message (
+  message_id VARCHAR(64) NOT NULL,
+  consumer   VARCHAR(64) NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (message_id, consumer)        -- 主键即幂等
+);</code></pre><pre><code class="language-python">async def consume(event: dict, consumer: str):
+    try:
+        await db.execute(insert(ConsumedMessage).values(
+            message_id=event[&quot;message_id&quot;], consumer=consumer, created_at=now()))
+        await db.commit()
+    except IntegrityError:
+        return              # 已消费，直接返回（必须静默，不能抛异常触发重试）
+    await do_business(event)   # 注意：幂等表提交后再执行业务，中间崩溃会导致丢消息</code></pre><blockquote>上面这个写法有一个窗口：幂等表提交了但业务没执行 → 消息永久丢失。<strong>正确做法是把「幂等表写入」和「业务写」放在同一个事务里</strong>：</blockquote><pre><code class="language-python">async with db.begin():
+    await db.execute(insert(ConsumedMessage).values(...))   # 冲突则整个事务回滚
+    await do_business_in_tx(db, event)                      # 业务也在同一事务
+# 提交：两者要么都成功，要么都回滚后重试</code></pre><p>这个细节是 Outbox 模式正确性的关键，很多实现漏掉。</p><h3 id="8-4-长流程用-saga-编排式-不要用状态机硬扛" class="sec-h3">8.4 长流程用 Saga（编排式），不要用状态机硬扛</h3><p>退款涉及：支付渠道退款 → 订单状态 → 库存回补 → 分账冲正 → 优惠券处理。任一环节失败都要能<strong>反向补偿</strong>。</p><pre><code class="language-python">SAGA_REFUND = [
+    (&quot;channel_refund&quot;,   do_channel_refund,   compensate=None),          # 渠道退款不可逆，放第一步且前置校验
+    (&quot;order_status&quot;,     do_order_refund,     compensate=revert_order),
+    (&quot;stock_restore&quot;,    do_stock_restore,    compensate=relock_stock),
+    (&quot;settlement_reverse&quot;, do_settle_reverse, compensate=revert_settle),
+]</code></pre><ul><li>若 <code>stock_restore</code> 失败：回滚 <code>order_status</code>（置回 PAID），退款本身不回滚（钱已退给用户，商品留着是合理结果），转人工</li><li><strong>补偿必须幂等</strong>：补偿也可能失败重试，不能重复回补库存</li><li>每一步的执行记录落 <code>saga_log</code>，可在管理后台查看与手动重放</li></ul><h3 id="8-5-一致性巡检-比补偿更重要" class="sec-h3">8.5 一致性巡检（比补偿更重要）</h3><p>补偿是&quot;事后补救&quot;，巡检是&quot;提前发现&quot;。三个必做巡检：</p><div class="table-wrap"><table><thead><tr><th>巡检</th><th>频率</th><th>逻辑</th><th>发现即</th></tr></thead><tbody><tr><td>库存对账</td><td>5 min</td><td><code>SUM(stock_log.delta_locked)</code> vs <code>sku_stock.locked</code></td><td>告警 + 落修复任务</td></tr><tr><td>支付订单对账</td><td>1 min</td><td><code>payment.status=SUCCESS</code> 但父单仍 <code>PENDING_PAY</code> 且超过 3 分钟</td><td>重放 <code>payment.succeeded</code></td></tr><tr><td>资金对账</td><td>日</td><td><code>account_flow</code> 按账户汇总 vs <code>account_balance</code></td><td>阻断结算</td></tr></tbody></table></div><h3 id="8-6-什么情况下才需要-强一致" class="sec-h3">8.6 什么情况下才需要&quot;强一致&quot;</h3><p>只有一处：<strong>支付成功与订单状态的绑定</strong>。用户付了钱，订单必须是已支付。这里靠&quot;回调 CAS + 主动查单 + 巡检重放&quot;三层保证，实测差异窗口 &lt; 1 秒。其余场景（销量、积分、搜索索引、商家通知）<strong>全部可以最终一致</strong>，延迟几分钟没人感知。</p><hr/><h2 id="9-难点五-拆单-优惠分摊-分账与结算-b2b2c-特有-最难" class="sec-h2">9. 难点五：拆单、优惠分摊、分账与结算（B2B2C 特有，最难）</h2><p>这一章是 B2B2C 和单商户商城的<strong>本质区别</strong>，也是 90% 自研电商平台算错钱的地方。</p><h3 id="9-1-拆单规则" class="sec-h3">9.1 拆单规则</h3><p>用户一次结算可能含多个商家的商品。拆单维度（按优先级）：</p><ol><li><strong>按商家拆</strong>（必须）——不同商家的订单要独立履约、独立退款、独立分账</li><li><strong>按仓库拆</strong>（预留）——同一商家多仓，按 <code>warehouse_id</code> 拆</li><li><strong>按运费模板拆</strong>——不同模板的运费算法不同，混在一起算不清</li><li><strong>按商品类型拆</strong>——虚拟商品（券码）、预售商品、普通商品不能同单</li></ol><p><strong>实现方式：拆单规则表驱动，不写 if-else</strong></p><pre><code class="language-python">SPLIT_DIMENSIONS = [&quot;merchant_id&quot;, &quot;warehouse_id&quot;, &quot;freight_template_id&quot;, &quot;goods_type&quot;]
+
+def split_order(items: list[CartItem]) -&gt; list[list[CartItem]]:
+    groups: dict[tuple, list[CartItem]] = defaultdict(list)
+    for it in items:
+        key = tuple(getattr(it, dim) for dim in SPLIT_DIMENSIONS)
+        groups[key].append(it)
+    return list(groups.values())      # 每个 group 生成一个 sub_order</code></pre><p>后续要加维度，改配置数组即可，不动业务代码。</p><h3 id="9-2-优惠分摊-金额算错的头号来源" class="sec-h3">9.2 优惠分摊（金额算错的头号来源）</h3><p><strong>规则</strong>：</p><div class="table-wrap"><table><thead><tr><th>券类型</th><th>作用范围</th><th>分摊方式</th></tr></thead><tbody><tr><td>平台券（满 100 减 20）</td><td>全单</td><td><strong>按子单商品金额比例</strong>分摊到各子单</td></tr><tr><td>店铺券（满 50 减 5）</td><td>单商家</td><td><strong>只摊到该商家的子单</strong>，再按商品金额比例摊到 SKU</td></tr><tr><td>满减/折扣</td><td>同券规则</td><td>同上</td></tr><tr><td>运费</td><td>—</td><td>不参与优惠分摊，单独计入子单</td></tr></tbody></table></div><p><strong>最大余额法（解决尾差）</strong>：</p><pre><code class="language-python">def allocate(total_discount: int, weights: list[int]) -&gt; list[int]:
+    &quot;&quot;&quot;把 total_discount 按 weights 比例分摊，保证 Σ结果 == total_discount，且每项 &lt;= weight&quot;&quot;&quot;
+    s = sum(weights)
+    if s == 0:
+        return [0] * len(weights)
+    raw = [total_discount * w / s for w in weights]
+    floors = [int(x) for x in raw]              # 向下取整
+    remainder = total_discount - sum(floors)     # 余数按小数部分从大到小分配
+    order = sorted(range(len(raw)), key=lambda i: raw[i] - floors[i], reverse=True)
+    for i in order[:remainder]:
+        floors[i] += 1
+    return floors          # 断言 sum(floors) == total_discount</code></pre><p><strong>三条铁律</strong>：</p><ol><li><strong>Σ子单优惠必须严格等于父单优惠</strong>，一分钱都不能差（否则财务永远对不上）</li><li><strong>任一子单分摊额不得超过其商品金额</strong>（否则出现负价，退款时会算出负数）</li><li><strong>分摊结果落库</strong>（<code>sub_order.discount_amount</code> + <code>order_item.share_discount</code>），退款时按落库值退，<strong>不要重新计算</strong>——券规则可能已改</li></ol><h3 id="9-3-佣金计算-下单时快照" class="sec-h3">9.3 佣金计算：下单时快照</h3><pre><code class="language-python">def calc_commission(sub_order, merchant, category_rule, activity_rule) -&gt; int:
+    # 优先级：活动约定 &gt; 类目费率 &gt; 商家费率 &gt; 平台默认
+    rate = (activity_rule.commission_rate or category_rule.commission_rate
+            or merchant.commission_rate)
+    base = sub_order.goods_amount - sub_order.discount_amount   # 计佣基数：不含运费
+    return round_half_up(base * rate)     # 四舍五入到分，必须显式指定舍入方式</code></pre><blockquote><strong><code>round()</code> 在 Python 里是银行家舍入</strong>（<code>round(0.5) == 0</code>），金额计算必须用 <code>Decimal(...).quantize(Decimal(&quot;1&quot;), ROUND_HALF_UP)</code>。这个坑每年都有人踩。</blockquote><p><strong>计佣基数是否含运费、含优惠</strong>，必须在合同和代码注释里写死，不能&quot;看情况&quot;。建议：<code>不含运费、扣除优惠</code>（对商家最公平，也最好对账）。</p><h3 id="9-4-分账与结算-复式记账" class="sec-h3">9.4 分账与结算：复式记账</h3><p><strong>错误做法</strong>（90% 的自研平台这么做，然后对不平）：</p><pre><code class="language-python">merchant.balance += receivable      # ❌ 只有余额，没有流水来源</code></pre><p><strong>正确做法</strong>：<code>account_flow</code> 是唯一真相，<code>account_balance</code> 只是快照。</p><pre><code>支付成功 → 生成分账流水（同事务，Outbox 触发）
+  借：平台待结算户  pay_amount
+  贷：商家应收户    merchant_receivable
+  贷：平台佣金户    commission_amount
+  贷：渠道手续费户   channel_fee</code></pre><pre><code class="language-sql">-- 结算单：按商家 + 结算周期聚合
+CREATE TABLE settlement_bill (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  bill_no VARCHAR(32) NOT NULL UNIQUE,
+  merchant_id BIGINT NOT NULL,
+  period_start DATE NOT NULL,
+  period_end   DATE NOT NULL,
+  gmv          BIGINT NOT NULL,      -- 本期成交额
+  commission   BIGINT NOT NULL,      -- 佣金
+  refund_amount BIGINT NOT NULL,     -- 本期退款（含上期订单退款的冲正）
+  platform_fee BIGINT NOT NULL,
+  settle_amount BIGINT NOT NULL,     -- 应结 = gmv - commission - refund - fee
+  status TINYINT NOT NULL,           -- 0待确认 1商家已确认 2已打款 3已驳回
+  UNIQUE KEY uk_merchant_period (merchant_id, period_start, period_end)
+);</code></pre><p><strong>结算流程（T+7）</strong>：</p><pre><code>D+7 00:10  生成结算单（只算 status=COMPLETED 且过售后期（7天）的子单）
+D+7 10:00  商家后台可见，商家确认（可申诉）
+D+8        平台财务审核 → 打款（线下/代付）→ 回写打款凭证
+D+8        生成打款流水，account_flow 记 SETTLE</code></pre><p><strong>四个必须处理的边界</strong>：</p><ol><li><strong>跨期退款</strong>：上一期已结算的订单，本期退款 → 必须在<strong>本期结算单里做负数冲正</strong>，不能去改上期结算单（上期已打款、已开票）</li><li><strong>售后期</strong>：<code>COMPLETED</code> 后 7 天内可退，所以结算必须等售后期结束，否则结完又退，商家账户变负</li><li><strong>冻结</strong>：有进行中的退款/纠纷/违规扣罚时，相关金额进 <code>frozen_amount</code>，不参与本期结算</li><li><strong>负结算</strong>：冲正金额大于本期应结 → 本期 <code>settle_amount</code> 为负，顺延到下期抵扣（不允许从商家已打款里扣回）</li></ol><h3 id="9-5-资金账户模型-简版复式" class="sec-h3">9.5 资金账户模型（简版复式）</h3><pre><code class="language-sql">CREATE TABLE account_balance (
+  account_type TINYINT NOT NULL,
+  account_id   BIGINT NOT NULL,
+  available    BIGINT NOT NULL DEFAULT 0,   -- 可结算
+  frozen       BIGINT NOT NULL DEFAULT 0,   -- 冻结（退款中/纠纷中）
+  total_in     BIGINT NOT NULL DEFAULT 0,   -- 累计收入（审计用）
+  total_out    BIGINT NOT NULL DEFAULT 0,
+  version      BIGINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (account_type, account_id)
+);</code></pre><p><strong>每次变动必须：流水 + 余额同事务，且流水带 <code>balance_after</code> 快照。</strong> 日终校验：<code>SUM(flow.direction*amount) == balance.available + balance.frozen</code>。不平就阻断结算。</p><h3 id="9-6-验收标准-建议做成自动化测试" class="sec-h3">9.6 验收标准（建议做成自动化测试）</h3><ul><li>任意组合的购物车（3 商家 / 5 商品 / 平台券 + 2 张店铺券），Σ子单 <code>pay_amount</code> == 父单 <code>pay_amount</code>，误差必须为 0</li><li>100 次随机金额分摊，Σ分摊 == 总优惠，且每项 ≤ 商品金额</li><li>全退 / 部分退 / 跨期退 三种场景下，<code>account_flow</code> 汇总 == <code>account_balance</code></li><li>跨期退款后，商家账户不出现&quot;已打款却又多给钱&quot;</li></ul><hr/><h2 id="10-关键链路时序" class="sec-h2">10. 关键链路时序</h2><h3 id="10-1-下单" class="sec-h3">10.1 下单</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>参与方</th><th>动作</th><th>失败 / 异常处理</th></tr></thead><tbody><tr><td>1</td><td>trade</td><td>校验 SKU 上架状态、价格、限购、活动时间</td><td>返回 400xx 业务错误</td></tr><tr><td>2</td><td>promotion</td><td>计算优惠（平台券 + 店铺券 + 满减），校验券可用性</td><td>券不可用则剔除并重算，提示用户</td></tr><tr><td>3</td><td>trade</td><td>按 <code>merchant_id</code> / <code>warehouse_id</code> 拆单</td><td>单商家校验失败则整单失败</td></tr><tr><td>4</td><td>trade</td><td>按运费模板算运费；按规则快照佣金</td><td>—</td></tr><tr><td>5</td><td>inventory</td><td>Redis Lua 原子预扣各 SKU 库存</td><td>任一 SKU 不足 → 回滚已预扣的，返回&quot;库存不足&quot;</td></tr><tr><td>6</td><td>trade</td><td>本地事务：写父单 + 子单 + 明细 + 券置 <code>USED</code>(CAS) + 写 outbox</td><td>事务失败 → 回滚 + 释放 Redis 预扣</td></tr><tr><td>7</td><td>—</td><td>返回父订单号 + 支付参数</td><td>—</td></tr><tr><td>8</td><td>worker</td><td>消费 <code>order.created</code>：DB 扣减库存 + 写 <code>stock_log</code></td><td>重试 3 次 → 死信 → 告警 + 自动取消订单 + 退券</td></tr></tbody></table></div><h3 id="10-2-支付成功-拆单分账" class="sec-h3">10.2 支付成功 → 拆单分账</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>参与方</th><th>动作</th><th>失败 / 异常处理</th></tr></thead><tbody><tr><td>1</td><td>渠道</td><td>回调支付结果</td><td>—</td></tr><tr><td>2</td><td>payment</td><td>验签</td><td>失败 → 返回 400，<strong>不写任何库</strong></td></tr><tr><td>3</td><td>payment</td><td>幂等表 <code>INSERT IGNORE</code>（notify_id）</td><td>已存在 → 直接返回 success</td></tr><tr><td>4</td><td>payment</td><td>校验金额、商户号</td><td>不一致 → 告警 + 返回 fail（人工介入）</td></tr><tr><td>5</td><td>payment</td><td>CAS：支付单 <code>INIT/PAYING → SUCCESS</code>，同事务写 outbox</td><td>已是 SUCCESS → 幂等返回</td></tr><tr><td>6</td><td>trade</td><td>父单 + 各子单 → <code>PAID</code></td><td>若订单已被关闭 → 触发<strong>自动全额退款</strong></td></tr><tr><td>7</td><td>inventory</td><td>各子单 SKU：<code>locked↓ sold↑</code></td><td>—</td></tr><tr><td>8</td><td>settlement</td><td>写 4 条 <code>account_flow</code>（待结算 / 商家应收 / 佣金 / 手续费）</td><td>走 outbox 重试</td></tr><tr><td>9</td><td>通知</td><td>商家站内信 + 短信</td><td>允许失败重试，不阻塞主流程</td></tr><tr><td>10</td><td>search</td><td>销量、库存同步 ES</td><td>允许延迟，异步批量</td></tr></tbody></table></div><blockquote>注意这里已经<strong>没有&quot;扣库存&quot;</strong>了——库存在下单时预扣（locked），支付只是把 locked 转成 sold。这是三态库存的价值：支付成功路径上<strong>不需要判断库存够不够</strong>，避免了&quot;付了钱但没货&quot;的死局。</blockquote><h3 id="10-3-关单" class="sec-h3">10.3 关单</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>参与方</th><th>动作</th><th>失败 / 异常处理</th></tr></thead><tbody><tr><td>1</td><td>触发</td><td>延迟消息（15 min）为主，定时扫描（16 min）兜底</td><td>两者调用同一个 <code>close_order</code></td></tr><tr><td>2</td><td>trade</td><td>CAS：<code>PENDING_PAY → CANCELLED</code></td><td><code>rowcount=0</code> → 已支付/已关闭，<strong>静默退出</strong>（不能报错，否则无限重试）</td></tr><tr><td>3</td><td>inventory</td><td>释放库存：<code>locked↓</code>（Redis + DB，按 <code>biz_no</code> 幂等）</td><td>失败重试 + 对账兜底</td></tr><tr><td>4</td><td>promotion</td><td>退还优惠券（仅整单取消）</td><td>—</td></tr><tr><td>5</td><td>payment</td><td>支付单置 <code>CLOSED</code></td><td>竞态：若此时收到支付成功回调 → 自动全额退款</td></tr></tbody></table></div><hr/><h2 id="11-api-设计规范" class="sec-h2">11. API 设计规范</h2><h3 id="11-1-统一约定" class="sec-h3">11.1 统一约定</h3><pre><code>POST   /api/v1/orders                 下单
+GET    /api/v1/orders/{order_no}      订单详情
+POST   /api/v1/orders/{order_no}/cancel
+POST   /api/v1/payments               发起支付
+POST   /api/v1/payments/notify/{ch}   渠道回调（无鉴权，靠验签）
+POST   /api/v1/refunds                申请退款
+GET    /api/v1/merchant/orders        商家订单列表（租户隔离）
+POST   /api/v1/admin/merchants/{id}/audit  平台审核</code></pre><p><strong>统一响应</strong>：</p><pre><code class="language-json">{ &quot;code&quot;: 0, &quot;msg&quot;: &quot;ok&quot;, &quot;data&quot;: {...}, &quot;request_id&quot;: &quot;req_8f2a...&quot; }</code></pre><p><strong>错误码分段</strong>（前端按段位处理，不解析文案）：</p><div class="table-wrap"><table><thead><tr><th>段</th><th>含义</th><th>前端行为</th></tr></thead><tbody><tr><td>0</td><td>成功</td><td>—</td></tr><tr><td>400xx</td><td>参数/业务校验</td><td>提示 msg</td></tr><tr><td>401xx</td><td>未登录/Token 失效</td><td>跳登录</td></tr><tr><td>403xx</td><td>无权限/越权</td><td>提示无权限</td></tr><tr><td>409xx</td><td>状态冲突（并发）</td><td>提示刷新重试</td></tr><tr><td>429xx</td><td>限流</td><td>倒计时重试</td></tr><tr><td>500xx</td><td>系统错误</td><td>提示稍后重试 + 展示 request_id</td></tr></tbody></table></div><h3 id="11-2-幂等-idempotency-key" class="sec-h3">11.2 幂等：<code>Idempotency-Key</code></h3><p>所有<strong>创建类</strong>接口（下单、支付、退款）要求客户端传 <code>Idempotency-Key</code>（UUID）：</p><pre><code class="language-python">async def idempotent(key: str, ttl: int = 86400):
+    # SETNX 占位，值为&quot;处理中&quot;；完成后改为响应体缓存
+    ok = await redis.set(f&quot;idem:{key}&quot;, &quot;PROCESSING&quot;, nx=True, ex=ttl)
+    if not ok:
+        cached = await redis.get(f&quot;idem:{key}&quot;)
+        if cached == &quot;PROCESSING&quot;:
+            raise BizError(40910, &quot;请求处理中，请稍候&quot;)
+        return json.loads(cached)      # 直接返回上次结果</code></pre><blockquote>光靠 Redis 不够（Redis 挂了就失效），<strong>DB 层也要有业务唯一键</strong>：<code>parent_order.uk_client_token(client_token)</code>。双保险。</blockquote><h3 id="11-3-鉴权" class="sec-h3">11.3 鉴权</h3><div class="table-wrap"><table><thead><tr><th>端</th><th>方式</th><th>说明</th></tr></thead><tbody><tr><td>C 端</td><td>JWT（access 2h + refresh 30d）</td><td>存 Redis 黑名单支持强制下线</td></tr><tr><td>商家后台</td><td>JWT + <code>merchant_id</code> claim + 细粒度权限</td><td>每次请求校验商家状态（冻结立即生效，不等 Token 过期）</td></tr><tr><td>平台后台</td><td>JWT + 独立权限体系 + 敏感操作二次验证</td><td>资金操作强制双人复核</td></tr><tr><td>内部服务</td><td>mTLS 或内网 + 签名</td><td>不暴露公网</td></tr></tbody></table></div><p><strong>JWT 吊销问题</strong>：JWT 无状态，冻结商家后 Token 仍有效。方案：Redis 存 <code>revoked:merchant:{id}</code> 标记，中间件每次校验（一次 Redis 读，5ms 内）。商家量 &lt; 10 万时用 Redis Set 完全够。</p><hr/><h2 id="12-非功能性要求" class="sec-h2">12. 非功能性要求</h2><h3 id="12-1-性能目标" class="sec-h3">12.1 性能目标</h3><div class="table-wrap"><table><thead><tr><th>场景</th><th>目标</th></tr></thead><tbody><tr><td>商品详情</td><td>P99 &lt; 100ms（Redis + 本地缓存）</td></tr><tr><td>下单</td><td>P99 &lt; 300ms</td></tr><tr><td>订单列表</td><td>P99 &lt; 200ms（商家后台必须走 <code>idx_merchant_time</code>）</td></tr><tr><td>秒杀下单</td><td>前端可见响应 &lt; 500ms（异步建单，不代表订单已创建）</td></tr><tr><td>搜索</td><td>P99 &lt; 200ms</td></tr></tbody></table></div><h3 id="12-2-安全清单" class="sec-h3">12.2 安全清单</h3><ul><li>SQL 注入：全参数化（SQLAlchemy 天然防），<strong>禁止字符串拼接 SQL</strong>，CI 扫描</li><li>越权：第 3 章四道防线 + 每接口越权用例</li><li>XSS：商品描述富文本必须服务端白名单过滤（<code>bleach</code>），不能只靠前端</li><li>支付安全：验签、金额校验、<code>notify_id</code> 去重、回调 IP 白名单（辅助，不作唯一依据）</li><li>敏感信息：手机号/身份证在日志与接口中脱敏（<code>138****8000</code>），DB 加密存储（<code>AES-256-GCM</code>，密钥走 KMS/环境变量）</li><li>密钥管理：支付密钥<strong>不进代码库</strong>，走配置中心/环境变量；日志禁止打印请求体中的 <code>password</code>/<code>card_no</code></li><li>文件上传：校验 MIME + 魔数 + 大小 + 图片二次渲染（去 EXIF 与潜在 payload）</li><li>商家资质：营业执照 OCR + 人工复核，证件图私有读（签名 URL，有效期 5 分钟）</li></ul><h3 id="12-3-可观测性" class="sec-h3">12.3 可观测性</h3><div class="table-wrap"><table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>Trace</td><td>OpenTelemetry 自动埋点 FastAPI + SQLAlchemy + Redis + MQ，<code>trace_id</code> 贯穿</td></tr><tr><td>Metric</td><td>下单 QPS/成功率/RT、支付成功率、库存差异数、Outbox 积压、MQ 堆积</td></tr><tr><td>Log</td><td>JSON 结构化，必含 <code>trace_id</code>、<code>user_id</code>、<code>merchant_id</code>、<code>path</code>、<code>cost_ms</code></td></tr><tr><td>Alert</td><td>支付成功率 5 分钟 &lt; 95%、库存差异 &gt; 0、Outbox 积压 &gt; 1000、死信 &gt; 0，全部电话告警</td></tr></tbody></table></div><p><strong>必须自定义的业务指标</strong>（光有 CPU/内存没用）：</p><pre><code>order_create_total{status=&quot;success|fail&quot;,reason=&quot;...&quot;}
+payment_notify_total{channel,result}
+inventory_diff_count{sku_id}          ← 库存对账差异，&gt;0 立即告警
+outbox_pending_count                  ← 积压量
+sub_order_stuck_count{status}         ← 卡在中间态超过 1 小时的订单数</code></pre><p>最后一个指标最有用：<strong>卡单监控</strong>。任何订单在非终态停留超过阈值就告警，比等用户投诉强一百倍。</p><h3 id="12-4-数据与运维" class="sec-h3">12.4 数据与运维</h3><ul><li>MySQL 主从（半同步），读写分离；<strong>下单后的读走主库</strong>（避免主从延迟导致&quot;刚下单查不到&quot;）</li><li>备份：每日全备 + binlog 增量，恢复演练每季度一次（<strong>没演练过的备份等于没有备份</strong>）</li><li>大表策略：<code>order_item</code>、<code>account_flow</code>、<code>stock_log</code> 按月分区或归档到历史库；预计 3 年内订单量决定是否分库分表（<strong>第一版不要分库分表</strong>，用归档 + 覆盖索引足够撑到千万级）</li><li>灰度：新功能按 <code>merchant_id</code> 白名单放量，出问题秒级回滚（配置中心开关）</li></ul><hr/><h2 id="13-实施路线" class="sec-h2">13. 实施路线</h2><div class="table-wrap"><table><thead><tr><th>阶段</th><th>内容</th><th>产出</th><th>验收</th></tr></thead><tbody><tr><td><strong>P0 基础闭环</strong>（2–3 周）</td><td>账号权限、商家入驻、类目/商品/SKU、库存三态、购物车、单商家下单支付、订单状态机</td><td>能完整跑通&quot;下单→支付→发货→收货&quot;</td><td>手工全链路通过；回调重放 100 次无副作用</td></tr><tr><td><strong>P1 多商家</strong>（2–3 周）</td><td>拆单、优惠分摊、平台券/店铺券、退款、佣金快照、分账记账</td><td>3 商家混合下单金额零误差</td><td>9.6 节自动化测试全绿</td></tr><tr><td><strong>P2 高并发</strong>（2 周）</td><td>Redis 预扣、秒杀活动、限流防刷、MQ 削峰、压测调优</td><td>5000 并发不超卖</td><td>压测报告 + 故障注入通过</td></tr><tr><td><strong>P3 结算与运营</strong>（2 周）</td><td>结算单、T+N 打款流程、对账、商家后台报表、平台运营后台</td><td>财务可对账、商家可查账</td><td>连续 7 天对账差异 0</td></tr><tr><td><strong>P4 体验与增长</strong>（持续）</td><td>搜索(ES)、评价、收藏、推荐、营销玩法</td><td>—</td><td>—</td></tr></tbody></table></div><p><strong>每个阶段的准入门槛</strong>：上一阶段的验收项没全绿，不开下一阶段。尤其是 P1 的金额精度——<strong>金额算错是电商项目唯一不可原谅的 bug</strong>，功能少可以补，钱错了就是事故。</p><hr/><h2 id="14-风险清单-我看这个项目最容易翻车的地方" class="sec-h2">14. 风险清单（我看这个项目最容易翻车的地方）</h2><div class="table-wrap"><table><thead><tr><th>风险</th><th>概率</th><th>影响</th><th>对策</th></tr></thead><tbody><tr><td>金额分摊尾差导致财务对不平</td><td><strong>高</strong></td><td>致命</td><td>最大余额法 + 自动化断言测试 + 落库快照</td></tr><tr><td>商家越权看到他人数据</td><td><strong>高</strong></td><td>致命（合规）</td><td>四道防线 + CI 强制越权用例</td></tr><tr><td>支付回调重复导致重复发货</td><td>中</td><td>高</td><td>幂等表 + CAS + 唯一键三重</td></tr><tr><td>超卖</td><td>中</td><td>高（赔付+客诉）</td><td>Redis 预扣 + 条件更新 + 对账</td></tr><tr><td>秒杀打穿 DB</td><td>中</td><td>高（全站不可用）</td><td>六层漏斗 + 独立 Redis + 消费限速</td></tr><tr><td>Outbox 积压导致订单状态滞后</td><td>中</td><td>中</td><td>积压告警 + relay 多实例 + skip_locked</td></tr><tr><td>跨期退款把结算算成负数</td><td>中</td><td>中</td><td>负结算顺延规则 + 冻结机制</td></tr><tr><td>FastAPI 异步里混入同步阻塞</td><td><strong>高</strong></td><td>高（性能雪崩）</td><td>代码规范 + 静态扫描 + 压测暴露</td></tr><tr><td>团队低估拆单分账工作量</td><td><strong>高</strong></td><td>高（延期）</td><td>把它当成独立子系统排期，不要当&quot;顺手做&quot;</td></tr></tbody></table></div><p><strong>我不建议做的事（省下来的时间比优化更有价值）</strong>：</p><ol><li>不要自研分布式 ID 生成器（用号段模式 <code>segment</code> 或雪花，几十行搞定，别搞 Leaf）</li><li>不要自研消息队列 / 网关 / 配置中心</li><li>不要在 P0 就上 K8s（Docker Compose + 一台 8C16G 足够跑完 P0-P2）</li><li>不要给每个表都加&quot;逻辑删除 + 创建人/修改人&quot;字段（订单表要审计，购物车表不需要）</li><li>不要把营销玩法塞进订单表（活动信息存快照 JSON），否则订单表字段会膨胀到 80 列</li></ol><hr/><h2 id="15-需要你拍板的问题" class="sec-h2">15. 需要你拍板的问题</h2><p>以下几个点会实质影响工作量和架构，需要你定：</p><ol><li><strong>数据库最终选 MySQL 还是 PostgreSQL？</strong> 我按 MySQL 8.0 写的（团队/运维更常见）。如果有 PG 经验我建议 PG——<code>numeric</code>、<code>CHECK</code> 约束、部分索引对金额和库存更友好。</li><li><strong>支付渠道接哪些？</strong> 微信 + 支付宝直连，还是走聚合支付（如 Ping++/连连）？聚合省事但有费率且回调模型不同。<strong>第一版建议只接一个渠道（微信 JSAPI）跑通全链路</strong>，其他用适配器预留。</li><li><strong>商家结算是&quot;记账&quot;还是&quot;真打款&quot;？</strong> 真打款涉及企业付款到零钱/银行卡代付、发票、税务，工作量和合规成本会翻倍。建议第一版只做到&quot;结算单 + 记账 + 打款凭证回填&quot;，实际转账线下走。</li><li><strong>是否需要商家自己的独立店铺页/域名？</strong>（影响路由、SEO、静态化方案）</li><li><strong>C 端形态</strong>：H5 / 小程序 / App？小程序有额外的登录（<code>code2session</code>）、支付（<code>requestPayment</code>）、审核限制。</li><li><strong>商品规模</strong>：SKU 数量级？1 万以内可以先不上 ES（用 MySQL + 缓存），10 万以上必须 ES。</li><li><strong>是否要支持&quot;平台自营 + 商家入驻&quot;混合模式？</strong> 混合模式下平台自己也是一个 merchant，能大幅简化代码（强烈建议这么做）。</li></ol><hr/><h2 id="附-如果评审通过-我下一步会做什么" class="sec-h2">附：如果评审通过，我下一步会做什么</h2><p>按 P0 的顺序，先出：</p><ol><li><code>docker-compose.yml</code>（MySQL + Redis + RabbitMQ + ES + 各服务）——一条命令起环境</li><li>数据库 DDL（Alembic 迁移脚本，含全部核心表与索引）</li><li>工程骨架（<code>core/</code> + 两个域 <code>identity</code>、<code>catalog</code> 的完整实现做样板）</li><li>库存模块（Redis Lua + DB 条件更新 + 流水 + 对账 Job）——<strong>先做最难的，验证方案可行</strong></li><li>下单 + 支付回调链路（含 Outbox、幂等、状态机）</li><li>一份可执行的压测脚本 + 验收测试</li></ol><p>先做库存和支付回调，因为这两块如果方案有问题，越晚发现返工成本越高。</p><hr/><p><strong>文档结束。等你确认第 15 节的 7 个问题后，我按 P0 开始搭。</strong></p>
+  </main>
+</div>
+<script>
+const bar=document.getElementById('bar');
+const heads=[...document.querySelectorAll('h2[id],h3[id]')];
+const links=[...document.querySelectorAll('#side a')];
+function onScroll(){
+  const h=document.documentElement;
+  bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+  let cur=null;
+  for(const s of heads){ if(s.getBoundingClientRect().top<120) cur=s.id; else break; }
+  links.forEach(a=>a.classList.toggle('active', a.getAttribute('href')==='#'+cur));
+}
+document.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+</script>
+</body>
+</html>

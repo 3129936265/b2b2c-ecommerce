@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2B2C 电商 · 平台运营后台</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e6e8ee; --muted:#8b93a7; --accent:#4f8cff; --accent2:#2f6ae0;
+    --ok:#37b26c; --warn:#e0a63a; --bad:#e05a5a; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  header{position:sticky;top:0;z-index:5;background:rgba(15,17,21,.94);
+         backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+         padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px;white-space:nowrap}
+  h1 span{color:var(--accent)}
+  .tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .tab{padding:6px 13px;border-radius:999px;border:1px solid transparent;
+       background:transparent;color:var(--muted);cursor:pointer;font-size:13px;font-family:inherit}
+  .tab:hover{color:var(--text);background:var(--panel2)}
+  .tab.active{background:var(--accent);color:#fff}
+  main{max-width:1240px;margin:0 auto;padding:20px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+         padding:16px 18px;margin-bottom:16px}
+  .panel h2{font-size:13px;margin:0 0 12px;color:var(--muted);font-weight:600;
+            text-transform:uppercase;letter-spacing:.6px}
+  input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+         border-radius:6px;padding:7px 10px;font-size:13px;width:100%;font-family:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--accent)}
+  button{background:var(--accent);border:none;color:#fff;border-radius:6px;
+         padding:7px 14px;font-size:13px;cursor:pointer;white-space:nowrap;font-family:inherit}
+  button:hover{background:var(--accent2)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  button.ghost:hover{border-color:var(--accent);color:var(--text)}
+  button.sm{padding:4px 9px;font-size:12px}
+  button.danger{background:transparent;border:1px solid #5c2a2a;color:var(--bad)}
+  button.ok{background:transparent;border:1px solid #255f42;color:var(--ok)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row > *{flex:0 0 auto}
+  .row .grow{flex:1 1 160px}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;
+       background:var(--panel2);border:1px solid var(--line)}
+  .tag.ok{color:var(--ok);border-color:#255f42}
+  .tag.warn{color:var(--warn);border-color:#5c4a20}
+  .tag.bad{color:var(--bad);border-color:#5c2a2a}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  tr:last-child td{border-bottom:none}
+  .kpis{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+  .kpi .label{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .kpi .val{font-size:22px;font-weight:600;letter-spacing:.3px}
+  .kpi .val.bad{color:var(--bad)}
+  .kpi .val.warn{color:var(--warn)}
+  .kpi .val.ok{color:var(--ok)}
+  .bars{display:flex;align-items:flex-end;gap:10px;height:150px;margin-top:6px}
+  .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+  .bar .col{width:100%;background:linear-gradient(180deg,var(--accent),#274a8c);
+            border-radius:4px 4px 0 0;min-height:2px}
+  .bar .d{font-size:11px;color:var(--muted)}
+  .bar .v{font-size:11px;color:var(--muted)}
+  .empty{padding:30px 0;text-align:center;color:var(--muted);font-size:13px}
+  .toast{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+  .toast div{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+             padding:9px 14px;border-radius:6px;font-size:13px;max-width:380px;
+             box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .toast div.err{border-left-color:var(--bad)}
+  .toast div.ok{border-left-color:var(--ok)}
+  .log{font:12px/1.55 ui-monospace,Consolas,monospace;color:var(--muted);
+       max-height:150px;overflow:auto;white-space:pre-wrap;margin:0}
+  .hidden{display:none!important}
+  .login{max-width:380px;margin:8vh auto;background:var(--panel);border:1px solid var(--line);
+         border-radius:12px;padding:28px 26px}
+  .login h2{font-size:16px;color:var(--text);text-transform:none;letter-spacing:0;margin-bottom:4px}
+  .login p{margin:0 0 20px}
+  .login .row{margin-bottom:10px}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(460px,94vw);background:var(--panel);
+          border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.4);
+          padding:20px;overflow:auto;z-index:50}
+  .drawer h3{margin:0 0 4px;font-size:16px}
+  .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .kv span:first-child{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>B2B2C <span>平台运营后台</span></h1>
+  <div class="tabs" id="tabs"></div>
+  <button class="ghost sm hidden" id="logoutBtn">退出</button>
+</header>
+
+<main id="app"></main>
+
+<section class="panel" style="max-width:1240px;margin:0 auto 30px">
+  <h2>请求日志（真实 HTTP 调用）</h2>
+  <pre class="log" id="log"></pre>
+</section>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+/* =========================================================================
+   公共
+   ========================================================================= */
+const API = "/api/v1";
+const logEl = document.getElementById("log");
+const toastBox = document.getElementById("toastBox");
+const $ = id => document.getElementById(id);
+
+let token = localStorage.getItem("platformToken") || "";
+let me = null;
+
+const money = c => "¥" + (Number(c || 0) / 100).toFixed(2);
+const pct = r => (Number(r) * 100).toFixed(2).replace(/\.?0+$/, "") + "%";
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function log(line){
+  logEl.textContent = (line + "\n" + logEl.textContent).split("\n").slice(0, 60).join("\n");
+}
+function toast(msg, kind){
+  const d = document.createElement("div");
+  d.className = kind || "";
+  d.textContent = msg;
+  toastBox.appendChild(d);
+  setTimeout(() => d.remove(), 3200);
+}
+
+async function call(method, path, body){
+  const t0 = performance.now();
+  const headers = {"Content-Type": "application/json"};
+  if(token) headers["Authorization"] = "Bearer " + token;
+  let res, data;
+  try{
+    res = await fetch(API + path, {
+      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    data = await res.json();
+  }catch(e){
+    log(`✗ ${method} ${path} 网络错误 ${e}`);
+    toast("网络错误：" + e, "err");
+    throw e;
+  }
+  const ms = Math.round(performance.now() - t0);
+  log(`${res.ok ? "✓" : "✗"} ${method} ${path} → ${res.status} ${ms}ms`);
+  if(!res.ok || data.code !== 0){
+    // 401 统一回登录页：token 过期后继续点只会得到一串同样的报错
+    if(res.status === 401){ logout(); }
+    const msg = (data && data.msg) || ("HTTP " + res.status);
+    toast(msg, "err");
+    throw new Error(msg);
+  }
+  return data.data;
+}
+
+const MERCHANT_TAG = {
+  0: "warn", 1: "ok", 2: "bad", 3: "bad", 4: "warn",
+};
+
+/* =========================================================================
+   登录
+   ========================================================================= */
+function logout(){
+  token = ""; me = null;
+  localStorage.removeItem("platformToken");
+  paintTabs();
+  renderLogin();
+}
+
+function renderLogin(){
+  $("app").innerHTML = `
+    <div class="login">
+      <h2>平台运营登录</h2>
+      <p class="muted small">种子账号 <code>admin</code> / <code>admin123</code>
+        （由 <code>scripts.seed</code> 创建，user_type=3）</p>
+      <div class="row"><input id="u" value="admin" placeholder="账号"></div>
+      <div class="row"><input id="p" type="password" value="admin123" placeholder="密码"></div>
+      <div class="row" style="margin-top:16px">
+        <button style="width:100%" onclick="doLogin()">登录</button>
+      </div>
+      <p class="muted small" style="margin-top:14px">
+        平台账号与商家账号共用一张 users 表，靠 user_type 区分；
+        商家 token 调平台接口一律 401，反向同理。
+      </p>
+    </div>`;
+  $("p").addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); });
+}
+
+async function doLogin(){
+  const username = $("u").value.trim();
+  const password = $("p").value;
+  try{
+    const d = await call("POST", "/platform/auth/login", {username, password});
+    token = d.token;
+    me = d.user;
+    localStorage.setItem("platformToken", token);
+    toast("登录成功", "ok");
+    paintTabs();
+    go("dashboard");
+  }catch(e){ /* call 已提示 */ }
+}
+
+/* =========================================================================
+   导航
+   ========================================================================= */
+const TABS = [
+  ["dashboard", "数据看板"], ["merchants", "商家管理"], ["categories", "类目管理"],
+  ["orders", "全平台订单"], ["aftersales", "售后工单"], ["bills", "结算单"],
+];
+let curTab = "dashboard";
+
+function paintTabs(){
+  const box = $("tabs");
+  if(!token){ box.innerHTML = ""; $("logoutBtn").classList.add("hidden"); return; }
+  $("logoutBtn").classList.remove("hidden");
+  box.innerHTML = TABS.map(([k, label]) =>
+    `<button class="tab ${k === curTab ? "active" : ""}" data-k="${k}">${label}</button>`).join("");
+  box.querySelectorAll(".tab").forEach(b => b.onclick = () => go(b.dataset.k));
+}
+$("logoutBtn").onclick = logout;
+
+async function go(tab){
+  curTab = tab;
+  paintTabs();
+  const fn = {
+    dashboard: viewDashboard, merchants: viewMerchants, categories: viewCategories,
+    orders: viewOrders, aftersales: viewAfterSales, bills: viewBills,
+  }[tab];
+  try{ await fn(); }catch(e){ /* call 已提示 */ }
+}
+
+/* =========================================================================
+   看板
+   ========================================================================= */
+async function viewDashboard(){
+  const d = await call("GET", "/platform/dashboard");
+  const max = Math.max(1, ...d.trend.map(t => t.gmv));
+  $("app").innerHTML = `
+    <div class="panel">
+      <h2>今日经营</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="label">今日 GMV</div>
+          <div class="val">${money(d.today.gmv)}</div>
+          <div class="muted small">${d.today.orders} 个子单</div></div>
+        <div class="kpi"><div class="label">今日佣金</div>
+          <div class="val ok">${money(d.today.commission)}</div>
+          <div class="muted small">商家应收 ${money(d.today.receivable)}</div></div>
+        <div class="kpi"><div class="label">本月 GMV</div>
+          <div class="val">${money(d.month.gmv)}</div>
+          <div class="muted small">${d.month.orders} 个子单</div></div>
+        <div class="kpi"><div class="label">在营商家</div>
+          <div class="val">${d.todo.active_merchants}</div>
+          <div class="muted small">待审核 ${d.todo.pending_merchants}</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>近 7 日 GMV</h2>
+      <div class="bars">
+        ${d.trend.map(t => `
+          <div class="bar">
+            <div class="v">${t.gmv ? money(t.gmv) : ""}</div>
+            <div class="col" style="height:${Math.max(2, Math.round(t.gmv / max * 110))}px"></div>
+            <div class="d">${t.day}</div>
+          </div>`).join("")}
+      </div>
+      <p class="muted small" style="margin:10px 0 0">
+        口径：排除「待支付」和「已取消」的子单。把待支付算进 GMV，
+        看板上的数字会随"有人下了单没付钱"上下跳，和财务口径对不上。
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2>待处理</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="label">待审核商家</div>
+          <div class="val ${d.todo.pending_merchants ? "warn" : ""}">${d.todo.pending_merchants}</div></div>
+        <div class="kpi"><div class="label">待处理售后</div>
+          <div class="val ${d.todo.pending_after_sales ? "warn" : ""}">${d.todo.pending_after_sales}</div></div>
+        <div class="kpi"><div class="label">售后中金额</div>
+          <div class="val ${d.todo.refunding_amount ? "warn" : ""}">${money(d.todo.refunding_amount)}</div></div>
+        <div class="kpi"><div class="label">待打款</div>
+          <div class="val">${money(d.todo.pending_payout)}</div>
+          <div class="muted small">${d.todo.pending_bills} 张账单待确认</div></div>
+        <div class="kpi"><div class="label">Outbox 积压</div>
+          <div class="val ${d.todo.outbox_backlog > 50 ? "bad" : ""}">${d.todo.outbox_backlog}</div>
+          <div class="muted small">待投递事件</div></div>
+      </div>
+    </div>`;
+}
+
+/* =========================================================================
+   商家管理
+   ========================================================================= */
+let mState = {keyword: "", status: "", page: 1};
+
+async function viewMerchants(){
+  const q = new URLSearchParams({page: mState.page, size: 20});
+  if(mState.keyword) q.set("keyword", mState.keyword);
+  if(mState.status !== "") q.set("status", mState.status);
+  const d = await call("GET", "/platform/merchants?" + q);
+
+  $("app").innerHTML = `
+    <div class="panel">
+      <div class="row" style="margin-bottom:12px">
+        <input class="grow" id="mkw" placeholder="搜店铺名/商户号/联系人" value="${esc(mState.keyword)}">
+        <select id="mst" style="width:150px">
+          <option value="">全部状态</option>
+          <option value="0">待审核</option><option value="1">正常</option>
+          <option value="2">冻结</option><option value="3">清退</option>
+          <option value="4">审核驳回</option>
+        </select>
+        <button onclick="searchMerchant()">查询</button>
+      </div>
+      <table><thead><tr>
+        <th>商户</th><th>状态</th><th>佣金率</th><th>结算</th>
+        <th>商品</th><th>累计 GMV</th><th>审核意见</th><th style="width:250px"></th>
+      </tr></thead><tbody>
+      ${d.items.length ? d.items.map(m => `
+        <tr>
+          <td>${esc(m.name)}${m.is_self ? ' <span class="tag ok">自营</span>' : ""}
+            <div class="muted small">#${m.merchant_id} · ${esc(m.merchant_no)} · ${esc(m.contact_name)}</div></td>
+          <td><span class="tag ${MERCHANT_TAG[m.status] || ""}">${esc(m.status_name)}</span></td>
+          <td>${pct(m.commission_rate)}</td>
+          <td class="muted small">T+${m.settlement_cycle}</td>
+          <td>${m.on_sale}/${m.spu_count}</td>
+          <td>${money(m.gmv)}</td>
+          <td class="muted small" style="max-width:180px">${esc(m.audit_remark) || "—"}</td>
+          <td>${merchantOps(m)}</td>
+        </tr>`).join("") : `<tr><td colspan="8" class="empty">没有匹配的商家</td></tr>`}
+      </tbody></table>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">
+        <span class="muted small">共 ${d.total} 家</span>
+        <button class="ghost sm" ${d.page <= 1 ? "disabled" : ""} onclick="mPage(-1)">上一页</button>
+        <button class="ghost sm" ${!d.has_more ? "disabled" : ""} onclick="mPage(1)">下一页</button>
+      </div>
+    </div>`;
+  $("mst").value = mState.status;
+  $("mkw").addEventListener("keydown", e => { if(e.key === "Enter") searchMerchant(); });
+}
+
+function merchantOps(m){
+  const id = m.merchant_id;
+  const btns = [`<button class="sm ghost" onclick="openMerchant(${id})">详情</button>`];
+  if(m.status === 0 || m.status === 4){
+    btns.push(`<button class="sm ok" onclick="auditMerchant(${id}, true)">通过</button>`);
+    btns.push(`<button class="sm danger" onclick="auditMerchant(${id}, false)">驳回</button>`);
+  }
+  if(m.status === 1){
+    btns.push(`<button class="sm danger" onclick="changeMStatus(${id}, 'freeze')">冻结</button>`);
+    btns.push(`<button class="sm danger" onclick="changeMStatus(${id}, 'close')">清退</button>`);
+    btns.push(`<button class="sm ghost" onclick="editRate(${id}, '${m.commission_rate}', ${m.settlement_cycle})">费率</button>`);
+  }
+  if(m.status === 2){
+    btns.push(`<button class="sm ok" onclick="changeMStatus(${id}, 'unfreeze')">解冻</button>`);
+    btns.push(`<button class="sm danger" onclick="changeMStatus(${id}, 'close')">清退</button>`);
+  }
+  if(m.status === 3) btns.push(`<span class="muted small">终态，不可变更</span>`);
+  return btns.join(" ");
+}
+
+function searchMerchant(){
+  mState.keyword = $("mkw").value.trim();
+  mState.status = $("mst").value;
+  mState.page = 1;
+  viewMerchants().catch(()=>{});
+}
+function mPage(delta){
+  mState.page = Math.max(1, mState.page + delta);
+  viewMerchants().catch(()=>{});
+}
+
+async function auditMerchant(id, approve){
+  const remark = prompt(approve ? "审核意见（可空）" : "驳回理由（必填）", approve ? "资料齐全" : "");
+  if(remark === null) return;
+  if(!approve && !remark.trim()) return toast("驳回必须填理由", "err");
+  await call("POST", `/platform/merchants/${id}/audit`, {approve, remark});
+  toast(approve ? "已通过审核" : "已驳回", "ok");
+  viewMerchants();
+}
+
+async function changeMStatus(id, action){
+  const label = {freeze: "冻结", unfreeze: "解冻", close: "清退"}[action];
+  const remark = prompt(`${label}理由${action === "unfreeze" ? "（可空）" : "（必填）"}`, "");
+  if(remark === null) return;
+  if(action !== "unfreeze" && !remark.trim()) return toast(`${label}必须填理由`, "err");
+  await call("POST", `/platform/merchants/${id}/status`, {action, remark});
+  toast(`已${label}`, "ok");
+  viewMerchants();
+}
+
+async function editRate(id, rate, cycle){
+  const r = prompt("佣金率（0~0.5，0.05 表示 5%）", rate);
+  if(r === null) return;
+  const c = prompt("结算周期 T+N（1~90 天）", String(cycle));
+  if(c === null) return;
+  await call("PUT", `/platform/merchants/${id}/rate`,
+    {commission_rate: r.trim(), settlement_cycle: Number(c)});
+  toast("已更新费率（只影响之后下的单）", "ok");
+  viewMerchants();
+}
+
+async function openMerchant(id){
+  const m = await call("GET", "/platform/merchants/" + id);
+  const acc = m.settlement_account;
+  const el = document.createElement("div");
+  el.className = "drawer";
+  el.innerHTML = `
+    <div class="row" style="margin-bottom:14px">
+      <h3>${esc(m.name)}</h3>
+      <span class="tag ${MERCHANT_TAG[m.status] || ""}">${esc(m.status_name)}</span>
+      <span style="margin-left:auto"></span>
+      <button class="ghost sm" onclick="this.closest('.drawer').remove()">关闭</button>
+    </div>
+    <div class="kv"><span>商户号</span><span>${esc(m.merchant_no)}（#${m.merchant_id}）</span></div>
+    <div class="kv"><span>联系人</span><span>${esc(m.contact_name)} ${esc(m.contact_phone)}</span></div>
+    <div class="kv"><span>佣金率 / 结算</span><span>${pct(m.commission_rate)} · T+${m.settlement_cycle}</span></div>
+    <div class="kv"><span>商品</span><span>在售 ${m.on_sale} / 共 ${m.spu_count}</span></div>
+    <div class="kv"><span>订单数</span><span>${m.order_count}</span></div>
+    <div class="kv"><span>累计 GMV</span><span>${money(m.gmv)}</span></div>
+    <div class="kv"><span>已打款</span><span>${money(m.paid_amount)}</span></div>
+    <div class="kv"><span>待结算</span><span>${money(m.unpaid_amount)}</span></div>
+    <div class="kv"><span>最近审核</span><span>${esc(m.audited_at) || "—"}</span></div>
+    <div class="kv"><span>审核意见</span><span>${esc(m.audit_remark) || "—"}</span></div>
+
+    <h3 style="margin:18px 0 8px;font-size:14px">结算账户</h3>
+    ${acc ? `<div class="kv"><span>户名</span><span>${esc(acc.account_name)}</span></div>
+      <div class="kv"><span>开户行</span><span>${esc(acc.bank_name)}</span></div>
+      <div class="kv"><span>账号</span><span>${esc(acc.bank_account_masked)}</span></div>`
+      : '<div class="muted small">未登记</div>'}
+
+    <h3 style="margin:18px 0 8px;font-size:14px">后台账号</h3>
+    ${m.staff.length ? m.staff.map(u => `
+      <div class="kv"><span>${esc(u.username)}（${esc(u.nickname)}）</span>
+        <span class="tag ${u.status ? "ok" : "bad"}">${u.status ? "启用" : "禁用"}</span></div>`).join("")
+      : '<div class="muted small">未创建</div>'}
+
+    <p class="muted small" style="margin-top:18px">
+      冻结/清退会同时禁用上面的后台账号；解冻会自动恢复。
+      银行账号在服务端脱敏后才下发，运营只需要核对"是不是这个账户"。
+    </p>`;
+  document.body.appendChild(el);
+}
+
+/* =========================================================================
+   类目管理
+   ========================================================================= */
+async function viewCategories(){
+  const cats = await call("GET", "/platform/categories");
+  // 类目名可能是运营随手输入的任意文本，直接拼进 onclick 的字符串字面量里
+  // 会被引号截断（甚至注入）。这里把数据挂到 window，onclick 只传 id。
+  window.__cats = Object.fromEntries(cats.map(c => [c.category_id, c]));
+  $("app").innerHTML = `
+    <div class="panel">
+      <h2>新建类目</h2>
+      <div class="row">
+        <select id="cParent" style="width:200px">
+          <option value="0">作为一级类目</option>
+          ${cats.filter(c => c.level < 3).map(c =>
+            `<option value="${c.category_id}">${"　".repeat(c.level - 1)}${esc(c.name)}（L${c.level}）</option>`).join("")}
+        </select>
+        <input id="cName" class="grow" placeholder="类目名">
+        <input id="cRate" placeholder="佣金率 0.05（可空=继承商家）" style="width:230px">
+        <button onclick="createCategory()">新建</button>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">
+        层级由父类目推导（最多三级），不接受客户端传 level——
+        传了就会出现"子类目 level 也是 1"，之后所有按 level 渲染的树都会错位。
+      </p>
+    </div>
+    <div class="panel">
+      <h2>类目树（${cats.length}）</h2>
+      <table><thead><tr>
+        <th>类目</th><th>层级</th><th>商品数</th><th>佣金率</th><th>状态</th><th style="width:200px"></th>
+      </tr></thead><tbody>
+      ${cats.map(c => `
+        <tr>
+          <td style="padding-left:${8 + (c.level - 1) * 22}px">
+            ${c.level > 1 ? '<span class="muted">└ </span>' : ""}${esc(c.name)}
+            ${c.parent_name ? `<span class="muted small">（${esc(c.parent_name)}）</span>` : ""}</td>
+          <td class="muted">L${c.level}</td>
+          <td>${c.spu_count}</td>
+          <td>${c.commission_rate ? pct(c.commission_rate) : '<span class="muted small">继承</span>'}</td>
+          <td><span class="tag ${c.status ? "ok" : "bad"}">${c.status ? "启用" : "停用"}</span></td>
+          <td>
+            <button class="sm ghost" onclick="renameCategory(${c.category_id})">改名</button>
+            <button class="sm ghost" onclick="setCategoryRate(${c.category_id})">费率</button>
+            <button class="sm ${c.status ? "danger" : "ok"}"
+              onclick="toggleCategory(${c.category_id}, ${c.status ? 0 : 1})">${c.status ? "停用" : "启用"}</button>
+          </td>
+        </tr>`).join("")}
+      </tbody></table>
+      <p class="muted small" style="margin:12px 0 0">
+        停用前会检查类目下是否还有商品或子类目：直接停用会让一批在售商品变成
+        "类目不存在"，前端按类目筛选时它们会凭空消失。
+      </p>
+    </div>`;
+}
+
+async function createCategory(){
+  const parent_id = Number($("cParent").value);
+  const name = $("cName").value.trim();
+  const rate = $("cRate").value.trim();
+  if(!name) return toast("类目名必填", "err");
+  await call("POST", "/platform/categories",
+    {parent_id, name, sort: 0, commission_rate: rate || null});
+  toast("已新建", "ok");
+  viewCategories();
+}
+async function renameCategory(id){
+  const cur = (window.__cats || {})[id] || {};
+  const name = prompt("新类目名", cur.name || "");
+  if(name === null || !name.trim()) return;
+  await call("PUT", "/platform/categories/" + id, {name: name.trim()});
+  toast("已改名", "ok");
+  viewCategories();
+}
+async function setCategoryRate(id){
+  const cur = (window.__cats || {})[id] || {};
+  const r = prompt("类目佣金率（0~0.5；留空 = 继承商家佣金率）", cur.commission_rate || "");
+  if(r === null) return;
+  await call("PUT", "/platform/categories/" + id, {commission_rate: r.trim()});
+  toast("已更新", "ok");
+  viewCategories();
+}
+async function toggleCategory(id, status){
+  await call("PUT", "/platform/categories/" + id, {status});
+  toast(status ? "已启用" : "已停用", "ok");
+  viewCategories();
+}
+
+/* =========================================================================
+   全平台订单 / 售后 / 账单
+   ========================================================================= */
+let oState = {keyword: "", status: "", page: 1};
+
+async function viewOrders(){
+  const q = new URLSearchParams({page: oState.page, size: 20});
+  if(oState.keyword) q.set("keyword", oState.keyword);
+  if(oState.status !== "") q.set("status", oState.status);
+  const d = await call("GET", "/platform/orders?" + q);
+
+  $("app").innerHTML = `
+    <div class="panel">
+      <div class="row" style="margin-bottom:12px">
+        <input class="grow" id="okw" placeholder="子单号 / 父单号" value="${esc(oState.keyword)}">
+        <select id="ost" style="width:170px">
+          <option value="">全部状态</option>
+          ${[[10,"待支付"],[20,"已支付"],[30,"商家已接单"],[40,"已发货"],[50,"已收货"],
+             [60,"已完成"],[70,"已取消"],[80,"退款中"],[90,"已退款"],[100,"部分退款"]]
+            .map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}
+        </select>
+        <button onclick="searchOrder()">查询</button>
+      </div>
+      <table><thead><tr>
+        <th>子单</th><th>商家</th><th>商品</th><th>实付</th>
+        <th>佣金</th><th>商家应收</th><th>状态</th><th>下单时间</th>
+      </tr></thead><tbody>
+      ${d.items.length ? d.items.map(o => `
+        <tr>
+          <td>${esc(o.sub_order_no)}<div class="muted small">${esc(o.parent_order_no)}</div></td>
+          <td>${esc(o.merchant_name)}<div class="muted small">#${o.merchant_id}</div></td>
+          <td>${esc(o.first_title)}<div class="muted small">${o.item_qty} 件 / ${o.item_kinds} 种</div></td>
+          <td>${money(o.pay_amount)}</td>
+          <td class="muted">${money(o.commission_amount)}</td>
+          <td>${money(o.merchant_receivable)}</td>
+          <td><span class="tag">${esc(o.status_name)}</span></td>
+          <td class="muted small">${esc(o.created_at)}</td>
+        </tr>`).join("") : `<tr><td colspan="8" class="empty">没有匹配的订单</td></tr>`}
+      </tbody></table>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">
+        <span class="muted small">共 ${d.total} 条</span>
+        <button class="ghost sm" ${d.page <= 1 ? "disabled" : ""} onclick="oPage(-1)">上一页</button>
+        <button class="ghost sm" ${!d.has_more ? "disabled" : ""} onclick="oPage(1)">下一页</button>
+      </div>
+    </div>`;
+  $("ost").value = oState.status;
+  $("okw").addEventListener("keydown", e => { if(e.key === "Enter") searchOrder(); });
+}
+function searchOrder(){
+  oState.keyword = $("okw").value.trim();
+  oState.status = $("ost").value;
+  oState.page = 1;
+  viewOrders().catch(()=>{});
+}
+function oPage(delta){
+  oState.page = Math.max(1, oState.page + delta);
+  viewOrders().catch(()=>{});
+}
+
+async function viewAfterSales(){
+  const d = await call("GET", "/platform/after-sales?size=30");
+  $("app").innerHTML = `
+    <div class="panel">
+      <h2>全平台售后工单（最近 ${d.total} 条中的 ${d.items.length} 条）</h2>
+      <table><thead><tr>
+        <th>工单</th><th>商家</th><th>类型</th><th>状态</th>
+        <th>申请金额</th><th>已退</th><th>原因</th><th>申请时间</th>
+      </tr></thead><tbody>
+      ${d.items.length ? d.items.map(a => `
+        <tr>
+          <td>${esc(a.after_sale_no)}<div class="muted small">${esc(a.sub_order_no)}</div></td>
+          <td>${esc(a.merchant_name)}</td>
+          <td><span class="tag ${a.type === 3 ? "warn" : ""}">${esc(a.type_name)}</span></td>
+          <td><span class="tag">${esc(a.status_name)}</span></td>
+          <td>${money(a.apply_amount)}</td>
+          <td>${a.refund_amount ? money(a.refund_amount) : '<span class="muted small">—</span>'}</td>
+          <td class="muted small">${esc(a.reason_code)}</td>
+          <td class="muted small">${esc(a.applied_at)}</td>
+        </tr>`).join("") : `<tr><td colspan="8" class="empty">没有售后工单</td></tr>`}
+      </tbody></table>
+      <p class="muted small" style="margin:12px 0 0">
+        换货工单（type=3）的已退金额恒为 0——换货不动钱，只换货。
+        出库走独立的 EXCHANGE_OUT 库存流水，和退款回补分开记账。
+      </p>
+    </div>`;
+}
+
+async function viewBills(){
+  const d = await call("GET", "/platform/bills?size=30");
+  $("app").innerHTML = `
+    <div class="panel">
+      <h2>全平台结算单</h2>
+      <table><thead><tr>
+        <th>账单号</th><th>商家</th><th>周期</th><th>GMV</th>
+        <th>佣金</th><th>退款冲正</th><th>应结</th><th>状态</th><th>凭证</th>
+      </tr></thead><tbody>
+      ${d.items.length ? d.items.map(b => `
+        <tr>
+          <td>${esc(b.bill_no)}</td>
+          <td>${esc(b.merchant_name)}</td>
+          <td class="muted small">${esc(b.period_start)} ~ ${esc(b.period_end)}</td>
+          <td>${money(b.gmv)}</td>
+          <td class="muted">${money(b.commission)}</td>
+          <td class="${b.refund_amount ? "" : "muted"}">${b.refund_amount ? "−" + money(b.refund_amount) : "—"}</td>
+          <td><b>${money(b.settle_amount)}</b></td>
+          <td><span class="tag ${b.status === 2 ? "ok" : b.status === 3 ? "bad" : "warn"}">${esc(b.status_name)}</span></td>
+          <td class="muted small">${esc(b.paid_voucher) || "—"}</td>
+        </tr>`).join("") : `<tr><td colspan="9" class="empty">还没有结算单，跑一次
+          <code>python -m scripts.settle --period 今天:今天</code></td></tr>`}
+      </tbody></table>
+      <p class="muted small" style="margin:12px 0 0">
+        打款由财务脚本执行（<code>scripts.payout</code>），不在后台提供按钮——
+        让收款方自己点"已打款"，等于让商家确认自己收到了钱。
+      </p>
+    </div>`;
+}
+
+/* =========================================================================
+   启动
+   ========================================================================= */
+(async () => {
+  if(!token){ renderLogin(); return; }
+  try{
+    me = await call("GET", "/platform/auth/me");
+    paintTabs();
+    await go("dashboard");
+  }catch(e){
+    // token 过期/账号被禁用：call 里的 401 分支已经 logout
+    if(!token) renderLogin();
+  }
+})();
+</script>
+</body>
+</html>
