@@ -169,6 +169,45 @@ class OutboxMemoryTest(unittest.TestCase):
         self.assertEqual(len(self.repo.claim_outbox(10)), 1)
         self.assertEqual(self.repo.claim_outbox(10), [], "已认领的不能被第二个 Worker 再拿")
 
+    def test_expired_lease_can_be_reclaimed(self) -> None:
+        """认领后进程死掉：租约到期必须能被重新认领。
+
+        修这个 bug 之前，事件停在"投递中"就再也不动了——
+        "至少一次"实际退化成"零次"，消息静默消失，比投递失败还难发现。
+        """
+        self._add()
+        first = self.repo.claim_outbox(10)
+        self.assertEqual(len(first), 1)
+        self.assertEqual(self.repo.claim_outbox(10), [], "租约未到期不许抢")
+        # 把租约拨到过去 = 上一个认领者已经不在了
+        self.repo._outbox_claimed[first[0].event_id] = (
+            datetime.now() - timedelta(seconds=1))
+        reclaimed = self.repo.claim_outbox(10)
+        self.assertEqual([e.event_id for e in reclaimed], [first[0].event_id])
+
+    def test_consumed_bookkeeping_failure_does_not_strand_batch(self) -> None:
+        """消费幂等记账抛异常，不能把整批事件晾在"投递中"。
+
+        这一步原来写在 try 之外：数据库一抖，本批已认领的事件既没投递、
+        也没记失败，全部停在 3。现在它被包进 try，异常走正常退避。
+        """
+        self._add()
+        original = self.repo.record_consumed
+
+        def boom(_message_id: str, _consumer: str) -> bool:
+            raise RuntimeError("consumed_message 写不进去")
+
+        self.repo.record_consumed = boom      # type: ignore[method-assign]
+        try:
+            stats = relay_once(self.repo, lambda _e: None)
+        finally:
+            self.repo.record_consumed = original  # type: ignore[method-assign]
+
+        self.assertEqual(stats["claimed"], 1)
+        self.assertEqual(stats["failed"], 1, "要记成失败退避，而不是无声消失")
+        self.assertEqual(self.repo._outbox_claimed, {}, "不能留在「投递中」")
+        self.assertEqual(len(self.repo._outbox_next), 1, "应该排进退避队列，等待重投")
+
     def test_relay_success(self) -> None:
         self._add()
         sent: list[OutboxEvent] = []
@@ -190,7 +229,13 @@ class OutboxMemoryTest(unittest.TestCase):
         self.assertEqual(sent, [], "重复消息不能再次投递给下游")
 
     def _outbox_reset_claim(self, event_id: int) -> None:
-        self.repo._outbox_claimed.discard(event_id)
+        """把租约拨到过去，模拟"认领者崩溃、租约到期"。
+
+        不能简单地"从已认领集合里删掉"——那样测到的是"从没被认领过"，
+        而不是本用例想覆盖的"认领了但没标记结果"。两者在修好租约回收之前
+        行为不同：后者是永久黑洞。
+        """
+        self.repo._outbox_claimed[event_id] = datetime.now() - timedelta(seconds=1)
 
     def test_relay_failure_backs_off(self) -> None:
         self._add()
@@ -341,8 +386,12 @@ class TimeoutOutboxMysqlTest(unittest.TestCase):
                          "已支付订单的库存应该是已售，绝不能被超时扫描改回去")
 
     def test_timeout_cancel_requires_still_pending(self) -> None:
-        """取消时必须带 expect_status=PENDING_PAY：PAID→CANCELLED 本身是合法流转，
-        光靠状态机挡不住"扫描到一半用户付款成功"的竞态。"""
+        """扫描到一半用户付款成功：必须被挡住，库存一点都不能回补。
+
+        现在有两层保护：状态机不允许 PAID→CANCELLED；cancel_order 又显式要求
+        "当前必须是待支付"。这里验证的是后者——扫描器拿着旧快照来关单，
+        必须抛 Conflict 让它记一次 skipped，而不是把已付款的单关掉。
+        """
         order = self._order(8105, "to-5", minutes_ago=30)
         pay_order_mock(_repo, order_no=order.order_no)
 
@@ -361,6 +410,64 @@ class TimeoutOutboxMysqlTest(unittest.TestCase):
         # 已取消的不会再出现在扫描结果里
         sweep_expired_orders(_repo)
         self.assertEqual(_repo.expired_order_nos(100), [])
+
+    # ---------------- 已支付订单的保护 ----------------
+    def _stock_log_delta(self) -> tuple[int, int]:
+        """stock_log 汇总 (locked, sold)。
+
+        只比这两个增量：测试夹具是直接 INSERT sku_stock 建初始库存的，
+        `total` 没有对应的建仓流水，拿它比对恒不成立。
+        """
+        with _engine.connect() as conn:
+            row = conn.execute(
+                text("SELECT IFNULL(SUM(delta_locked),0), IFNULL(SUM(delta_sold),0)"
+                     "  FROM stock_log WHERE sku_id = :s"),
+                {"s": TEST_SKU},
+            ).one()
+        return int(row[0]), int(row[1])
+
+    def test_paid_order_cannot_be_cancelled(self) -> None:
+        """已支付订单不能被直接取消——这是库存账被打坏的入口。
+
+        支付时库存已从 locked 转成 sold；取消动作减的是 locked，
+        两者错配的结果是货回不来、流水还多记一笔，账面永久对不上。
+        正确出口是售后（退款/退货），那条路径才负责减 sold。
+        """
+        order = self._order(8106, "to-6", minutes_ago=0)
+        pay_order_mock(_repo, order_no=order.order_no)
+        stock_before = _repo.get_stock(TEST_SKU)
+        log_before = self._stock_log_delta()
+        self.assertEqual(self._stock_log_delta(), (stock_before[1], stock_before[2]),
+                         "前置条件：支付后账本来就该是平的")
+
+        from app.core.errors import Conflict
+        from app.services.order_service import cancel_order
+
+        with self.assertRaises(Conflict) as ctx:
+            cancel_order(_repo, order_no=order.order_no)
+        self.assertIn("售后", str(ctx.exception), "要告诉买家正确出口，而不是只说状态不对")
+
+        self.assertEqual(_repo.get_order(order.order_no).status, int(ParentStatus.PAID))
+        self.assertEqual(_repo.get_stock(TEST_SKU), stock_before, "库存三态一件都不许动")
+        self.assertEqual(self._stock_log_delta(), log_before, "不许凭空多一条流水")
+
+    def test_release_after_settle_writes_no_phantom_log(self) -> None:
+        """锁定量已转成已售时再调用 release_stock：只能什么都不做。
+
+        迟到的补偿（比如兜底脚本重放一条取消）不能造出"流水说 -1、
+        库存说没变"的假账——那是审计时最费时间的一类差异。
+        """
+        order = self._order(8107, "to-7", minutes_ago=0)
+        sub_no = order.subs[0].sub_order_no
+        pay_order_mock(_repo, order_no=order.order_no)     # locked -> sold
+
+        stock_before = _repo.get_stock(TEST_SKU)
+        log_before = self._stock_log_delta()
+        _repo.release_stock(TEST_SKU, 2, sub_no)           # 迟到的释放
+
+        self.assertEqual(_repo.get_stock(TEST_SKU), stock_before)
+        self.assertEqual(self._stock_log_delta(), log_before,
+                         "库存表与流水汇总必须一致，不能多一条 -locked")
 
     # ---------------- Outbox ----------------
     def test_claim_marks_processing_and_hides_from_pending(self) -> None:
@@ -385,6 +492,34 @@ class TimeoutOutboxMysqlTest(unittest.TestCase):
                 {"i": claimed[0].event_id}).one()
         self.assertEqual(row[0], 1)
         self.assertIsNotNone(row[1])
+
+    def test_expired_lease_is_reclaimable(self) -> None:
+        """租约过期的"投递中"必须能被下一个 Worker 捞回来。
+
+        进程在 claim 之后、mark 之前死掉（重启/OOM/被 kill）会留下
+        status=3 + 租约到期。修这个 bug 之前，这类事件永远不会被再次选中：
+        claim 只认 0/2，于是"至少一次"退化成"零次"，消息静默消失。
+        """
+        _repo.add_outbox(OutboxEvent(event_type="order.created",
+                                     aggregate_id="CASE-LEASE", payload={}))
+        first = [e for e in _repo.claim_outbox(5000) if e.aggregate_id == "CASE-LEASE"]
+        self.assertEqual(len(first), 1)
+
+        # 租约还有 60 秒，别人不能抢
+        self.assertEqual(
+            [e for e in _repo.claim_outbox(5000) if e.aggregate_id == "CASE-LEASE"], [])
+
+        # 把租约拨到过去 = 模拟认领者已经不在了
+        with _engine.begin() as conn:
+            conn.execute(
+                text("UPDATE outbox SET next_retry_at = :past WHERE id = :i"),
+                {"past": datetime.now() - timedelta(seconds=5),
+                 "i": first[0].event_id},
+            )
+
+        reclaimed = [e for e in _repo.claim_outbox(5000) if e.aggregate_id == "CASE-LEASE"]
+        self.assertEqual([e.event_id for e in reclaimed], [first[0].event_id],
+                         "租约到期后必须能重新认领，否则这条消息就永久丢了")
 
     def test_deliver_by_id_does_not_touch_sibling_event(self) -> None:
         """同一订单的两条事件必须各记各的账。"""

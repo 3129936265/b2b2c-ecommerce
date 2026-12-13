@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import dataclasses
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.domain.inventory import InMemoryStockStore, InsufficientStock, StockInvariantError
 
@@ -42,7 +42,8 @@ class MemoryRepository:
         self._address_seq = 0
         self._outbox_seq = 0
         self._outbox_done: set[int] = set()
-        self._outbox_claimed: set[int] = set()
+        # event_id -> 租约到期时间。到点还没标记结果 = 认领者已死，可被重新认领
+        self._outbox_claimed: dict[int, datetime] = {}
         self._outbox_next: dict[int, datetime] = {}
         self._consumed: set[tuple[str, str]] = set()
         # 子单状态与履约时间。真库是 sub_order 的两列，这里用字典模拟，
@@ -290,24 +291,33 @@ class MemoryRepository:
                     and self._outbox_next.get(e.event_id, now) <= now][:limit]
 
     def claim_outbox(self, limit: int = 100, *, lease_seconds: int = 60) -> list[OutboxEvent]:
+        """认领一批事件。租约到期的"投递中"会被重新认领——与 MySQL 版语义一致。
+
+        内存版没有真正的进程崩溃，但测试需要能构造"认领后没标记结果"这个
+        状态（把租约时间拨到过去），否则这条最关键的重投路径永远测不到。
+        """
         now = datetime.now()
+        lease_until = now + timedelta(seconds=lease_seconds)
         with self._mutex:
-            claimed = [e for e in self._outbox
-                       if e.event_id not in self._outbox_done
-                       and e.event_id not in self._outbox_claimed
-                       and self._outbox_next.get(e.event_id, now) <= now][:limit]
-            self._outbox_claimed.update(e.event_id for e in claimed)
+            claimed = [
+                e for e in self._outbox
+                if e.event_id not in self._outbox_done
+                and self._outbox_claimed.get(e.event_id, now) <= now
+                and self._outbox_next.get(e.event_id, now) <= now
+            ][:limit]
+            for e in claimed:
+                self._outbox_claimed[e.event_id] = lease_until
             return claimed
 
     def mark_outbox_delivered(self, event_id: int) -> None:
         with self._mutex:
             self._outbox_done.add(event_id)
-            self._outbox_claimed.discard(event_id)
+            self._outbox_claimed.pop(event_id, None)
 
     def mark_outbox_failed(self, event_id: int, retry_count: int,
                            next_retry_at: datetime) -> None:
         with self._mutex:
-            self._outbox_claimed.discard(event_id)
+            self._outbox_claimed.pop(event_id, None)
             # 退避：到点之前不参与认领（与 MySQL 的 next_retry_at 语义一致）
             self._outbox_next[event_id] = next_retry_at
             for i, e in enumerate(self._outbox):

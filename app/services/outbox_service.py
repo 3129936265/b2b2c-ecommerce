@@ -47,13 +47,17 @@ def relay_once(
              "duplicate": 0, "dead": 0}
 
     for event in claimed:
-        # 消费幂等：重复投递（崩溃后重投）在这里被挡住
-        if not repo.record_consumed(event.message_id, consumer):
-            repo.mark_outbox_delivered(event.event_id)
-            stats["duplicate"] += 1
-            continue
-
         try:
+            # 消费幂等：重复投递（崩溃后重投）在这里被挡住。
+            # ★ 这一步也必须在 try 内：它要写 consumed_message 表，
+            #   数据库抖动时会抛。原来它写在 try 外，一抛就把整批"已认领"
+            #   的事件留在 status=3，而这批事件既没投递、也没记失败——
+            #   修好租约回收之前，它们就是永久黑洞。
+            if not repo.record_consumed(event.message_id, consumer):
+                repo.mark_outbox_delivered(event.event_id)
+                stats["duplicate"] += 1
+                continue
+
             handler(event)
         except Exception as exc:      # noqa: BLE001 —— 任何异常都退避重试，不能炸掉整批
             retry = event.retry_count + 1

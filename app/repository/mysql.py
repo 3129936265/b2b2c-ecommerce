@@ -217,6 +217,12 @@ class MySqlRepository:
 
         释放数量以流水里记录的 delta_locked 为准，不信任入参 qty——
         补偿阶段传错数量也不能让库存账不平。
+
+        ★ UPDATE 必须判 rowcount：`locked >= q` 不成立说明这批货已经被
+        `settle_stock` 转成已售（或已被别的流程吃掉），此刻**一件都没释放**。
+        此时若继续写一条 -q 的流水，stock_log 汇总出来是个负数，而 sku_stock
+        纹丝不动——两边从此对不上，且没有任何下一步会发现它。
+        所以命中 0 行就回滚退出：宁可少记一笔，也不能记一笔假的。
         """
         now = datetime.now()
         with self._engine.connect() as conn:
@@ -247,13 +253,18 @@ class MySqlRepository:
                     return
 
                 real_qty = int(lock_row[0])
-                conn.execute(
+                res = conn.execute(
                     text(
                         "UPDATE sku_stock SET locked = locked - :q, updated_at = :now "
                         " WHERE sku_id = :s AND locked >= :q"
                     ),
                     {"q": real_qty, "s": sku_id, "now": now},
                 )
+                if res.rowcount == 0:
+                    # 锁定量已经不在（多半是支付后转成 sold 了）：什么都不做。
+                    # 不写流水、不改库存——账目保持"这件货仍在已售"的真相。
+                    trans.rollback()
+                    return
                 conn.execute(
                     text(
                         """
@@ -766,8 +777,9 @@ class MySqlRepository:
     def cas_status(self, order_no: str, from_status: int, to_status: int) -> bool:
         """CAS 改父单状态，影响 0 行 = 并发冲突/状态已变。
 
-        取消时级联关闭仍处于"待支付/已支付/商家已接单"的子单——
-        父单已取消但子单还挂着待支付，是结算和履约报表对不上的经典根因。
+        取消时只级联关闭"待支付"的子单——父单取消后子单还挂着待支付，
+        是结算和履约报表对不上的经典根因。已支付的子单不在这里动：
+        它要走售后退款，由那条路径负责减 sold 回补库存。
         """
         now = datetime.now()
         with self._engine.connect() as conn:
@@ -786,13 +798,18 @@ class MySqlRepository:
                     return False
 
                 if int(to_status) == int(ParentStatus.CANCELLED):
-                    # 父单取消 → 仍在待支付(10)/已支付(20)/商家已接单(30)的子单一并关闭
+                    # 父单取消 → 仍待支付的子单一并关闭。
+                    # 只认 status=10：父单能走到 CANCELLED 的唯一入口是"待支付",
+                    # 此刻子单必然是 10。如果这里写 IN (10,20,30) 顺手兜底，
+                    # 已支付的子单会被静默改成"已取消"——那是最难查的一类账差：
+                    # 钱收了、货发了、子单却显示取消。宁可漏改，让对账报出来。
                     conn.execute(
                         text(
                             "UPDATE sub_order SET status = :c, updated_at = :now "
-                            " WHERE parent_order_no = :no AND status IN (10, 20, 30)"
+                            " WHERE parent_order_no = :no AND status = :frm"
                         ),
-                        {"c": int(SubStatus.CANCELLED), "no": order_no, "now": now},
+                        {"c": int(SubStatus.CANCELLED), "no": order_no, "now": now,
+                         "frm": int(SubStatus.PENDING_PAY)},
                     )
                 trans.commit()
                 return True
@@ -961,6 +978,8 @@ class MySqlRepository:
             conn.commit()
 
     def pending_outbox(self, limit: int = 100) -> list[OutboxEvent]:
+        """未成功投递的事件（含"投递中"）。口径与 claim 保持对齐——
+        只列 0/2 会让监控看不到卡在 3 的那批，而那恰恰是最该报警的。"""
         now = datetime.now()
         with self._engine.connect() as conn:
             rows = conn.execute(
@@ -968,7 +987,7 @@ class MySqlRepository:
                     """
                     SELECT id, event_type, aggregate_id, payload, retry_count, created_at
                       FROM outbox
-                     WHERE status IN (0, 2) AND next_retry_at <= :now
+                     WHERE status IN (0, 2, 3) AND next_retry_at <= :now
                      ORDER BY id
                      LIMIT :lim
                     """
@@ -978,12 +997,20 @@ class MySqlRepository:
         return [self._to_outbox_event(r) for r in rows]
 
     def claim_outbox(self, limit: int = 100, *, lease_seconds: int = 60) -> list[OutboxEvent]:
-        """认领一批事件：status 0/2 → 3（投递中），并把 next_retry_at 推后当作租约。
+        """认领一批事件：status 0/2/3 → 3（投递中），并把 next_retry_at 推后当作租约。
 
         为什么必须 SELECT ... FOR UPDATE 再 UPDATE id：
           MySQL 的 UPDATE ... LIMIT 不返回被更新的行，无法知道"我抢到了哪几条"；
           而多 Worker 并发时若先查后改，会有一半事件被重复投递（或漏掉）。
           SKIP LOCKED 让并发的 Worker 直接跳过已被别人锁住的行，各拿各的。
+
+        ★ 为什么 status=3 也在认领范围里：
+          3 表示"某轮投递认领了它，但还没标记结果"。如果进程在那之间死掉
+          （重启、OOM、被 kill），这条事件就停在 3——而只认领 0/2 的话它
+          永远不会被再次选中，等于"至少一次"退化成"零次"，消息静默消失。
+          租约到期（next_retry_at <= now）说明上一个认领者已经不在了，
+          这时把 3 也捞回来，才真正兑现"崩溃后重投"的承诺。
+          未到期的 3 不会被抢走：next_retry_at 还没到 now。
         """
         from datetime import timedelta
 
@@ -997,7 +1024,7 @@ class MySqlRepository:
                         """
                         SELECT id, event_type, aggregate_id, payload, retry_count, created_at
                           FROM outbox
-                         WHERE status IN (0, 2) AND next_retry_at <= :now
+                         WHERE status IN (0, 2, 3) AND next_retry_at <= :now
                          ORDER BY id
                          LIMIT :lim
                            FOR UPDATE SKIP LOCKED

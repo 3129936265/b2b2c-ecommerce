@@ -81,12 +81,20 @@ class PayStatus(IntEnum):
 
 # --------------------------------------------------------------------------
 # 转移表
+#
+# ★ 为什么 PAID 的转移里**没有** CANCELLED：
+#   支付成功的那一刻库存已经从 locked 转成 sold（`settle_stock`），
+#   而"取消"这个动作的语义是"把我锁的货放回去"（`release_stock`，减 locked）。
+#   两者错配的结果是：UPDATE 减 locked 时命中 0 行，货回不来（sold 永远挂着），
+#   但 stock_log 照样记一条 -locked —— 账面从此对不上，且这件货永久少卖。
+#   所以付款之后买家不能"取消"，只能走售后（REFUNDING → REFUNDED），
+#   那条路径专门负责"减 sold 回补库存"，两件事各归各的。
 # --------------------------------------------------------------------------
 PARENT_TRANSITIONS: dict[ParentStatus, set[ParentStatus]] = {
     ParentStatus.PENDING_PAY: {ParentStatus.PAID, ParentStatus.CANCELLED},
     ParentStatus.PAID: {
         ParentStatus.PARTIAL_SHIPPED, ParentStatus.SHIPPED,
-        ParentStatus.REFUNDING, ParentStatus.CANCELLED,
+        ParentStatus.REFUNDING,
     },
     ParentStatus.PARTIAL_SHIPPED: {
         ParentStatus.SHIPPED, ParentStatus.REFUNDING,
@@ -106,7 +114,7 @@ PARENT_TRANSITIONS: dict[ParentStatus, set[ParentStatus]] = {
 SUB_TRANSITIONS: dict[SubStatus, set[SubStatus]] = {
     SubStatus.PENDING_PAY: {SubStatus.PAID, SubStatus.CANCELLED},
     SubStatus.PAID: {
-        SubStatus.MERCHANT_CONFIRMED, SubStatus.REFUNDING, SubStatus.CANCELLED,
+        SubStatus.MERCHANT_CONFIRMED, SubStatus.REFUNDING,
     },
     SubStatus.MERCHANT_CONFIRMED: {SubStatus.SHIPPED, SubStatus.REFUNDING},
     SubStatus.SHIPPED: {SubStatus.RECEIVED, SubStatus.REFUNDING},

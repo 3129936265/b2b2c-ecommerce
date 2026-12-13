@@ -44,9 +44,11 @@ def sweep_expired_orders(repo, *, limit: int = 100, now: datetime | None = None,
     for order_no in order_nos:
         try:
             cancel_order(repo, order_no=order_no, reason=reason,
-                         # 关键：只关"此刻仍待支付"的单。扫描结果可能已经过期
-                         # （用户在这几秒里付款成功），PAID→CANCELLED 是合法流转，
-                         # 不传这个条件就会把已付款订单关掉并释放已售库存。
+                         # 关键："此刻仍待支付"才关。扫描结果可能已经过期
+                         # （用户在这几秒里付款成功），这层条件把"状态已变"
+                         # 变成一次 skipped，而不是一次错误。
+                         # 注意：它不是唯一防线——状态机和 cancel_order
+                         # 都禁止了 PAID→CANCELLED，这里只是让扫描器知道该跳过。
                          expect_status=int(ParentStatus.PENDING_PAY))
         except BizError:
             # 状态已变（用户刚支付/刚手动取消）→ 正常跳过，不是错误

@@ -192,19 +192,31 @@ def create_order(
 
 def cancel_order(repo, *, order_no: str, buyer_id: int | None = None, reason: str = "用户取消",
                  expect_status: int | None = None) -> OrderRecord:
-    """取消订单。
+    """取消订单。**只有「待支付」可以取消**，已付款一律走售后。
 
-    expect_status：乐观并发的前提条件。超时关单必须传 PENDING_PAY——
-      PAID → CANCELLED 在状态机里本来是允许的（用户付款后要退款也走这条路），
-      所以"已支付"这个状态**挡不住**取消动作。如果扫描器拿着"3 秒前还是待支付"
-      的旧快照去关单，不加这个条件就会把刚付款成功的订单关掉并释放库存。
-      这不是理论风险：测试里构造这条竞态时，缺了它 100% 中招。
+    为什么不是"状态机允许就行"：状态机管的是"业务上这一步合不合理"，
+    而这里要管的是"库存账会不会被打坏"。支付后库存已从 locked 转成 sold，
+    取消动作减的是 locked——两者错配会留下一条永远对不上的流水（详见
+    `state_machine.PARENT_TRANSITIONS` 上方的注释）。所以这里做硬前置，
+    并且给买家一句能照着做的提示，而不是干巴巴的"状态不允许"。
+
+    expect_status：乐观并发的前提条件。超时关单传 PENDING_PAY——
+      扫描器可能拿着"3 秒前还是待支付"的旧快照去关单，而这几秒里用户刚好
+      付款成功。虽然状态机现在已经挡住 PAID→CANCELLED，这层校验仍然保留：
+      它把"状态已变"和"状态本来就不许取消"区分成两种 Conflict，扫描器据此
+      记为 skipped 而不是错误。
     """
     order = repo.get_order(order_no)
     if order is None:
         raise NotFound(msg="订单不存在")
     if buyer_id is not None and order.buyer_id != buyer_id:
         raise NotFound(msg="订单不存在")      # 越权时不暴露存在性
+
+    if int(order.status) != int(ParentStatus.PENDING_PAY):
+        if int(order.status) >= int(ParentStatus.PAID):
+            raise Conflict(msg="订单已支付，不能直接取消；如需退款请提交售后申请")
+        raise Conflict(msg=f"订单当前状态不允许取消（status={int(order.status)}）")
+
     if expect_status is not None and int(order.status) != int(expect_status):
         raise Conflict(msg=f"订单状态已变更为 {int(order.status)}，跳过取消")
 
