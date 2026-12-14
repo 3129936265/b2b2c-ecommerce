@@ -80,14 +80,29 @@ jobs:
           assert n >= 40, f"建表不完整：{n} < 40"
           PY
 
+      # 注意：这里绝对不能接 `| tail`。管道会把退出码换成 tail 的 0，
+      # unittest 失败也会显示绿灯（第一版本就是这么假绿了：295 个用例里
+      # 17 failures + 3 errors，任务却是 success）。日志本身已完整保存，
+      # 截断只会让失败明细消失，所以用 tee + pipefail 两者都要。
       - name: 单元测试 + 集成测试
-        run: python -m unittest discover -s tests -t . -v 2>&1 | tail -60
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -t . -v 2>&1 | tee unittest.log
 
       - name: 测试摘要
         if: always()
         run: |
-          echo "### 测试结果" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          echo "命令：python -m unittest discover -s tests -t ." >> $GITHUB_STEP_SUMMARY
-          echo "依赖：MySQL 8.0 + Redis 7（服务容器）" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
+          {
+            echo "### 测试结果"
+            echo '```'
+            grep -E '^Ran [0-9]+ tests|^OK|^FAILED' unittest.log | tail -3 || echo "(无测试输出)"
+            echo '```'
+            echo "依赖：MySQL 8.0 + Redis 7（服务容器）"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unittest-log
+          path: unittest.log
+          if-no-files-found: ignore
