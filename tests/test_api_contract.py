@@ -162,11 +162,17 @@ class ApiContractTest(unittest.TestCase):
                                          headers=self._buyer(6002)).status_code, 404)
 
     # ---------------- 参数校验 ----------------
-    def test_missing_buyer_header(self) -> None:
+    def test_missing_buyer_identity(self) -> None:
+        """没带 token 也没带 X-Buyer-Id：401 未认证。
+
+        这里以前是 400（"缺少请求头"），但缺凭证是身份问题不是参数问题，
+        而且前端要能靠 401 触发"去登录"，400 会被当成表单校验错误。
+        """
         r = self.client.post("/api/v1/orders",
                              json={"address": ADDR, "items": [{"sku_id": 1, "qty": 1}]})
-        self.assertEqual(r.status_code, 400)
-        self.assertEqual(r.json()["code"], 40001)
+        self.assertEqual(r.status_code, 401, r.text)
+        self.assertEqual(r.json()["code"], 40101)
+        self.assertIn("登录", r.json()["msg"])
 
     def test_invalid_qty_rejected(self) -> None:
         r = self.client.post("/api/v1/orders", headers=self._buyer(),

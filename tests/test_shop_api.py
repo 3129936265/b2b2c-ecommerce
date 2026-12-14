@@ -281,10 +281,10 @@ class ShopApiTest(unittest.TestCase):
         self.assertEqual(self.cart(BUYER)["count"], 1)
         self.assertEqual(self.cart(BUYER2)["count"], 0)
 
-    def test_cart_requires_buyer_header(self):
+    def test_cart_requires_buyer_identity(self):
         r = self.client.get("/api/v1/cart")
-        self.assertEqual(r.status_code, 400)
-        self.assertEqual(r.json()["code"], 40001)
+        self.assertEqual(r.status_code, 401, r.text)
+        self.assertEqual(r.json()["code"], 40101)
 
     def test_preview_groups_by_merchant(self):
         self.clear()

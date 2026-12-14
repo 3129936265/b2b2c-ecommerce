@@ -13,7 +13,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 
 from app.core.errors import ParamError
 from app.services.address_service import resolve_receiver, receiver_from_payload
@@ -22,7 +22,8 @@ from app.services.flash_sale_service import (
 )
 
 from .response import envelope as _envelope
-from .routes import _require_buyer, order_to_vo
+from .buyer_deps import optional_buyer_id
+from .routes import order_to_vo
 from .schemas import FlashOrderReq
 
 __all__ = ["router"]
@@ -43,9 +44,8 @@ def _gate(request: Request):
 
 @router.get("/flash-sales", tags=["秒杀"])
 def list_flash_sales(request: Request,
-                     x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id")) -> dict:
+                     buyer_id: int | None = Depends(optional_buyer_id)) -> dict:
     """进行中 + 待开始的活动列表。带 buyer 头时顺带返回"我已买几件"。"""
-    buyer_id = int(x_buyer_id) if x_buyer_id and x_buyer_id.isdigit() else None
     repo, gate = _flash_repo(request), _gate(request)
     now = datetime.now()
     out = []
@@ -60,9 +60,7 @@ def list_flash_sales(request: Request,
 
 @router.get("/flash-sales/{activity_id}", tags=["秒杀"])
 def get_flash_sale(request: Request, activity_id: int,
-                   x_buyer_id: str | None = Header(default=None,
-                                                   alias="X-Buyer-Id")) -> dict:
-    buyer_id = int(x_buyer_id) if x_buyer_id and x_buyer_id.isdigit() else None
+                   buyer_id: int | None = Depends(optional_buyer_id)) -> dict:
     return _envelope(request, activity_detail(
         _flash_repo(request), _gate(request), activity_id=activity_id, buyer_id=buyer_id))
 
@@ -85,7 +83,7 @@ def create_flash_order_api(
     activity_id: int,
     body: FlashOrderReq,
     response: Response,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int | None = Depends(optional_buyer_id),
 ) -> dict:
     buyer_id = _require_buyer(x_buyer_id)
     repo = _repo_buyer(request)

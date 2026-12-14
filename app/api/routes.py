@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import uuid
-from fastapi import APIRouter, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 
 from app.core.errors import Forbidden, NotFound, ParamError
 from app.domain.state_machine import PARENT_STATUS_CN, SUB_STATUS_CN, ParentStatus, SubStatus
@@ -27,6 +27,7 @@ from app.services.after_sale_service import (
 )
 from app.services.lifecycle_service import receive_order
 
+from .buyer_deps import buyer_id_of
 from .response import envelope as _envelope
 from .schemas import (
     AddressCreateReq, AddressUpdateReq, AfterSaleApplyReq,
@@ -54,18 +55,6 @@ def _release_flash(request: Request, order_no: str, *, reason: str) -> None:
     from app.services.flash_sale_service import release_flash_reservation
 
     release_flash_reservation(flash_repo, gate, order_no, reason=reason)
-
-
-def _require_buyer(x_buyer_id: str | None) -> int:
-    if not x_buyer_id:
-        raise ParamError(msg="缺少 X-Buyer-Id 请求头")
-    try:
-        buyer_id = int(x_buyer_id)
-    except ValueError as e:
-        raise ParamError(msg="X-Buyer-Id 必须是整数") from e
-    if buyer_id <= 0:
-        raise ParamError(msg="X-Buyer-Id 非法")
-    return buyer_id
 
 
 def _sub_status(s) -> tuple[int, str]:
@@ -217,9 +206,8 @@ def create_order_api(
     request: Request,
     body: OrderCreateReq,
     response: Response,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
-    buyer_id = _require_buyer(x_buyer_id)
     repo = _repo(request)
     client_token = body.client_token or uuid.uuid4().hex
 
@@ -253,9 +241,8 @@ def create_order_api(
 def get_order_api(
     request: Request,
     order_no: str,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
-    buyer_id = _require_buyer(x_buyer_id)
     order = get_order_for_buyer(_repo(request), order_no=order_no, buyer_id=buyer_id)
     return _envelope(request, order_to_vo(order))
 
@@ -264,9 +251,8 @@ def get_order_api(
 def cancel_order_api(
     request: Request,
     order_no: str,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
-    buyer_id = _require_buyer(x_buyer_id)
     order = cancel_order(_repo(request), order_no=order_no, buyer_id=buyer_id)
     # 秒杀订单取消后要把名额还回去；普通订单这里直接返回 False，不做任何事。
     # 放在取消之后而不是事务里：取消已经成功，回补失败也不能把结果变成 500。
@@ -278,7 +264,7 @@ def cancel_order_api(
 def pay_mock_api(
     request: Request,
     order_no: str,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
     """模拟支付成功（开发用）。
 
@@ -289,7 +275,6 @@ def pay_mock_api(
 
     if not settings.allow_mock_pay:
         raise Forbidden(msg="模拟支付已关闭（ALLOW_MOCK_PAY=false）")
-    buyer_id = _require_buyer(x_buyer_id)
     order = pay_order_mock(_repo(request), order_no=order_no, buyer_id=buyer_id)
     return _envelope(request, order_to_vo(order))
 
@@ -298,13 +283,12 @@ def pay_mock_api(
 def receive_order_api(
     request: Request,
     order_no: str,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
     """买家确认收货（子单粒度生效，父单状态由子单聚合）。
 
     幂等：重复点不报错，received 为空、already_received 列出已收货子单。
     """
-    buyer_id = _require_buyer(x_buyer_id)
     return _envelope(request, receive_order(
         _repo(request), order_no=order_no, buyer_id=buyer_id))
 
@@ -316,14 +300,13 @@ def receive_order_api(
 def apply_after_sale_api(
     request: Request,
     body: AfterSaleApplyReq,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
     """发起售后。申请成功子单立刻进入 REFUNDING，防止被收货/完成/结算。
 
     同一子单只能有一个进行中的工单（DB 唯一键兜底），重复提交返回 40901。
     传 items 时按件退（金额系统算），只传 amount 时按金额退。
     """
-    buyer_id = _require_buyer(x_buyer_id)
     return _envelope(request, apply_after_sale(
         _repo(request), buyer_id=buyer_id,
         sub_order_no=body.sub_order_no, as_type=body.type, amount=body.amount,
@@ -340,9 +323,8 @@ def list_after_sales_api(
     status: int | None = Query(default=None, description="按状态筛选"),
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
-    buyer_id = _require_buyer(x_buyer_id)
     return _envelope(request, list_after_sales(
         _repo(request), buyer_id=buyer_id, status=status, page=page, size=size))
 
@@ -351,9 +333,8 @@ def list_after_sales_api(
 def get_after_sale_api(
     request: Request,
     after_sale_no: str,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
-    buyer_id = _require_buyer(x_buyer_id)
     return _envelope(request, get_after_sale(
         _repo(request), after_sale_no=after_sale_no, buyer_id=buyer_id))
 
@@ -363,10 +344,9 @@ def submit_return_api(
     request: Request,
     after_sale_no: str,
     body: AfterSaleReturnReq,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
     """买家填写退货物流（同意退货后才需要）。"""
-    buyer_id = _require_buyer(x_buyer_id)
     return _envelope(request, submit_return(
         _repo(request), after_sale_no=after_sale_no, buyer_id=buyer_id,
         company=body.company, return_no=body.return_no))
@@ -376,10 +356,9 @@ def submit_return_api(
 def cancel_after_sale_api(
     request: Request,
     after_sale_no: str,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
     """撤销售后申请。只允许在钱动之前撤，退款开始后一律 409。"""
-    buyer_id = _require_buyer(x_buyer_id)
     return _envelope(request, cancel_after_sale(
         _repo(request), after_sale_no=after_sale_no, buyer_id=buyer_id))
 
@@ -390,9 +369,8 @@ def cancel_after_sale_api(
 @router.get("/addresses", tags=["地址"])
 def list_addresses_api(
     request: Request,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
-    buyer_id = _require_buyer(x_buyer_id)
     return _envelope(request, list_addresses(_repo(request), buyer_id=buyer_id))
 
 
@@ -400,9 +378,8 @@ def list_addresses_api(
 def create_address_api(
     request: Request,
     body: AddressCreateReq,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
-    buyer_id = _require_buyer(x_buyer_id)
     return _envelope(request, add_address(
         _repo(request), buyer_id=buyer_id, payload=body.model_dump()))
 
@@ -412,10 +389,9 @@ def update_address_api(
     request: Request,
     address_id: int,
     body: AddressUpdateReq,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
     """整条覆盖；不传 is_default 则保持原值。已下单的订单不受影响（读快照）。"""
-    buyer_id = _require_buyer(x_buyer_id)
     return _envelope(request, update_address(
         _repo(request), buyer_id=buyer_id, address_id=address_id,
         payload=body.model_dump()))
@@ -425,10 +401,9 @@ def update_address_api(
 def delete_address_api(
     request: Request,
     address_id: int,
-    x_buyer_id: str | None = Header(default=None, alias="X-Buyer-Id"),
+    buyer_id: int = Depends(buyer_id_of),
 ) -> dict:
     """软删。已下单的订单读的是快照，删地址不影响历史订单发货。"""
-    buyer_id = _require_buyer(x_buyer_id)
     delete_address(_repo(request), buyer_id=buyer_id, address_id=address_id)
     return _envelope(request, {"address_id": address_id, "deleted": True})
 

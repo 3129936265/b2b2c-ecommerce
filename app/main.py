@@ -27,6 +27,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.buyer_routes import router as buyer_router
 from app.api.flash_routes import router as flash_router
 from app.api.merchant_routes import router as merchant_router
 from app.api.platform_routes import router as platform_router
@@ -136,6 +137,7 @@ app = FastAPI(
 app.include_router(router, prefix="/api/v1")
 app.include_router(merchant_router, prefix="/api/v1")
 app.include_router(flash_router, prefix="/api/v1")
+app.include_router(buyer_router, prefix="/api/v1")
 app.include_router(shop_router, prefix="/api/v1")
 app.include_router(platform_router, prefix="/api/v1")
 

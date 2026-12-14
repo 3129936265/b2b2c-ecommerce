@@ -30,6 +30,7 @@ def prod_settings(**kw) -> Settings:
         jwt_secret=OK_SECRET,
         allow_mock_pay=False,
         mysql_password=OK_DB_PASS,
+        allow_header_buyer_id=False,
     )
     base.update(kw)
     return Settings(**base)
@@ -39,7 +40,8 @@ class ProductionGateTest(unittest.TestCase):
     # ---------------- 不变的东西：dev 一律放行 ----------------
     def test_dev_with_all_defaults_passes(self) -> None:
         s = Settings(env="dev", jwt_secret=DEFAULT_JWT_SECRET,
-                     allow_mock_pay=True, mysql_password=DEFAULT_MYSQL_PASSWORD)
+                     allow_mock_pay=True, mysql_password=DEFAULT_MYSQL_PASSWORD,
+                     allow_header_buyer_id=True)
         self.assertFalse(s.is_prod)
         self.assertEqual(s.production_problems(), [], "dev 不能有任何阻塞项")
         s.assert_production_safe()          # 不抛异常
@@ -54,10 +56,11 @@ class ProductionGateTest(unittest.TestCase):
         s = Settings(env="prod")
         problems = s.production_problems()
         text = " / ".join(problems)
-        self.assertEqual(len(problems), 3, f"默认值下应有三项阻塞：{problems}")
+        self.assertEqual(len(problems), 4, f"默认值下应有四项阻塞：{problems}")
         self.assertIn("JWT_SECRET", text)
         self.assertIn("ALLOW_MOCK_PAY", text)
         self.assertIn("MYSQL_PASSWORD", text)
+        self.assertIn("ALLOW_HEADER_BUYER_ID", text)
 
     def test_prod_clean_config_passes(self) -> None:
         s = prod_settings()
@@ -89,6 +92,13 @@ class ProductionGateTest(unittest.TestCase):
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("MYSQL_PASSWORD", problems[0])
 
+    def test_prod_rejects_header_buyer_id(self) -> None:
+        """明文头必须在生产关掉：它没有任何凭据校验，改个数字就是别人。"""
+        s = prod_settings(allow_header_buyer_id=True)
+        problems = s.production_problems()
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("X-Buyer-Id", problems[0])
+
     def test_all_prod_env_spellings(self) -> None:
         for env in sorted(PROD_ENVS):
             with self.subTest(env=env):
@@ -100,17 +110,19 @@ class ProductionGateTest(unittest.TestCase):
     # ---------------- 失败信息必须可执行 ----------------
     def test_error_message_is_actionable(self) -> None:
         s = Settings(env="prod", jwt_secret=DEFAULT_JWT_SECRET,
-                     allow_mock_pay=True, mysql_password=DEFAULT_MYSQL_PASSWORD)
+                     allow_mock_pay=True, mysql_password=DEFAULT_MYSQL_PASSWORD,
+                     allow_header_buyer_id=True)
         with self.assertRaises(RuntimeError) as ctx:
             s.assert_production_safe()
         msg = str(ctx.exception)
         self.assertIn("拒绝启动", msg)
         self.assertIn("ENV=prod", msg)
-        for kw in ("JWT_SECRET", "ALLOW_MOCK_PAY", "MYSQL_PASSWORD"):
+        for kw in ("JWT_SECRET", "ALLOW_MOCK_PAY", "MYSQL_PASSWORD",
+                   "ALLOW_HEADER_BUYER_ID"):
             self.assertIn(kw, msg, "逐项提示，不能只说'配置有问题'")
         self.assertIn("ENV 改回 dev", msg, "要告诉人本地怎么恢复")
         # 每一项都单独成行，避免挤成一段看不懂
-        self.assertGreaterEqual(len([ln for ln in msg.splitlines() if ln.startswith("  ")]), 3)
+        self.assertGreaterEqual(len([ln for ln in msg.splitlines() if ln.startswith("  ")]), 4)
 
     # ---------------- 真的挂进启动流程了吗 ----------------
     def test_startup_blocks_when_prod_misconfigured(self) -> None:

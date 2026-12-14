@@ -1916,6 +1916,57 @@ class MySqlRepository:
                 raise
 
     # ==================================================================
+    # 账号（users：1 买家 / 2 商家 / 3 平台，唯一键是 username+user_type）
+    # ==================================================================
+    _USER_COLS = ("id, user_no, user_type, merchant_id, username, password_hash,"
+                  " nickname, phone, status")
+
+    def find_user(self, username: str, user_type: int) -> dict | None:
+        with self._engine.connect() as conn:
+            r = conn.execute(
+                text(f"SELECT {self._USER_COLS} FROM users"
+                     "  WHERE username = :u AND user_type = :t"),
+                {"u": username, "t": int(user_type)},
+            ).mappings().first()
+        return dict(r) if r is not None else None
+
+    def get_user(self, user_id: int, user_type: int) -> dict | None:
+        """按主键取账号。带 user_type：token 的 sub 是数字，
+        不区分类型就可能把商家 id 当买家查出来。"""
+        with self._engine.connect() as conn:
+            r = conn.execute(
+                text(f"SELECT {self._USER_COLS} FROM users"
+                     "  WHERE id = :i AND user_type = :t"),
+                {"i": int(user_id), "t": int(user_type)},
+            ).mappings().first()
+        return dict(r) if r is not None else None
+
+    def create_buyer(self, *, phone: str, password_hash: str,
+                     nickname: str) -> dict | None:
+        """注册买家。username 就是手机号，merchant_id 固定 0（不属于任何商户）。
+
+        并发注册同一手机号会撞 uk_username_type，这里返回 None 让服务层报冲突，
+        而不是把 IntegrityError 冒到 500——唯一键才是真正的判重，预检查只为好提示。
+        """
+        now = datetime.now()
+        user_no = self.next_no("B")
+        try:
+            with self._engine.begin() as conn:
+                res = conn.execute(
+                    text(
+                        "INSERT INTO users (user_no, user_type, merchant_id, username,"
+                        " password_hash, nickname, phone, status, created_at, updated_at)"
+                        " VALUES (:no, 1, 0, :u, :ph, :nick, :phone, 1, :now, :now)"
+                    ),
+                    {"no": user_no, "u": phone, "ph": password_hash,
+                     "nick": nickname, "phone": phone, "now": now},
+                )
+                uid = int(res.lastrowid)
+        except IntegrityError:
+            return None
+        return {"id": uid, "user_no": user_no, "username": phone, "nickname": nickname}
+
+    # ==================================================================
     # 运维辅助
     # ==================================================================
     def ping(self) -> bool:

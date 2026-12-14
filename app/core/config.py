@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     # 生产部署必须设为 false，否则任何人可以白拿商品。
     allow_mock_pay: bool = True
 
+    # 买家身份兼容通道：true 时仍接受明文 X-Buyer-Id 请求头，方便本地演示与老脚本。
+    # 这个头没有任何凭据校验，改个数字就能看别人的订单和地址，所以生产必须关。
+    allow_header_buyer_id: bool = True
+
     @property
     def is_prod(self) -> bool:
         return self.env.strip().lower() in PROD_ENVS
@@ -88,6 +92,11 @@ class Settings(BaseSettings):
             problems.append(
                 "MYSQL_PASSWORD 仍是仓库里的默认值（随代码公开），"
                 "数据库等于对外裸奔"
+            )
+        if self.allow_header_buyer_id:
+            problems.append(
+                "ALLOW_HEADER_BUYER_ID 未关闭：X-Buyer-Id 是个明文整数头，"
+                "改个数字就能读写别人的地址、购物车、订单和售后"
             )
         return problems
 

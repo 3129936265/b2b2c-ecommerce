@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 
 from app.core.errors import Conflict, ParamError
 from app.repository.shop_mysql import ShopRepository
@@ -20,6 +20,7 @@ from app.services import shop_service as svc
 from app.services.address_service import receiver_from_payload, resolve_receiver
 from app.services.order_service import get_order_for_buyer
 
+from .buyer_deps import buyer_id_of
 from .response import envelope as _envelope
 from .routes import order_to_vo
 from .shop_schemas import (
@@ -38,19 +39,9 @@ def _shop_repo(request: Request) -> ShopRepository:
     return repo
 
 
-def _buyer(x_buyer_id: str | None) -> int:
-    if not x_buyer_id:
-        raise ParamError(msg="缺少 X-Buyer-Id 请求头")
-    try:
-        buyer_id = int(x_buyer_id)
-    except ValueError as e:
-        raise ParamError(msg="X-Buyer-Id 必须是整数") from e
-    if buyer_id <= 0:
-        raise ParamError(msg="X-Buyer-Id 非法")
-    return buyer_id
 
 
-Buyer = Header(default=None, alias="X-Buyer-Id")
+Buyer = Depends(buyer_id_of)
 
 
 # ---------------------------------------------------------------------------
@@ -85,29 +76,29 @@ def get_product(request: Request, spu_id: int) -> dict:
 # 购物车
 # ---------------------------------------------------------------------------
 @router.get("/cart", summary="我的购物车")
-def get_cart(request: Request, x_buyer_id: str | None = Buyer) -> dict:
+def get_cart(request: Request, buyer_id: int = Buyer) -> dict:
     return _envelope(request, svc.list_cart(
-        _shop_repo(request), buyer_id=_buyer(x_buyer_id)))
+        _shop_repo(request), buyer_id=buyer_id))
 
 
 @router.post("/cart", status_code=201, summary="加入购物车（同 SKU 累加）")
 def add_cart(request: Request, body: CartAddReq,
-             x_buyer_id: str | None = Buyer) -> dict:
+             buyer_id: int = Buyer) -> dict:
     return _envelope(request, svc.add_to_cart(
-        _shop_repo(request), buyer_id=_buyer(x_buyer_id),
+        _shop_repo(request), buyer_id=buyer_id,
         sku_id=body.sku_id, qty=body.qty))
 
 
 @router.get("/cart/preview", summary="结算预览（按商家分组）")
-def preview_cart(request: Request, x_buyer_id: str | None = Buyer) -> dict:
+def preview_cart(request: Request, buyer_id: int = Buyer) -> dict:
     return _envelope(request, svc.preview_checkout(
-        _shop_repo(request), buyer_id=_buyer(x_buyer_id)))
+        _shop_repo(request), buyer_id=buyer_id))
 
 
 @router.post("/cart/checkout", status_code=201, summary="购物车结算下单")
 def checkout_cart(request: Request, body: CheckoutReq, response: Response,
-                  x_buyer_id: str | None = Buyer) -> dict:
-    buyer_id = _buyer(x_buyer_id)
+                  buyer_id: int = Buyer) -> dict:
+    buyer_id = buyer_id
     order_repo = request.app.state.repo
 
     if body.address_id is not None:
@@ -152,32 +143,32 @@ def checkout_cart(request: Request, body: CheckoutReq, response: Response,
 
 @router.put("/cart/{cart_id}", summary="改数量（覆盖）")
 def put_cart_qty(request: Request, cart_id: int, body: CartQtyReq,
-                 x_buyer_id: str | None = Buyer) -> dict:
+                 buyer_id: int = Buyer) -> dict:
     return _envelope(request, svc.set_cart_qty(
-        _shop_repo(request), buyer_id=_buyer(x_buyer_id),
+        _shop_repo(request), buyer_id=buyer_id,
         cart_id=cart_id, qty=body.qty))
 
 
 @router.put("/cart/{cart_id}/checked", summary="勾选/取消勾选")
 def put_cart_checked(request: Request, cart_id: int, body: CartCheckedReq,
-                     x_buyer_id: str | None = Buyer) -> dict:
+                     buyer_id: int = Buyer) -> dict:
     return _envelope(request, svc.set_cart_checked(
-        _shop_repo(request), buyer_id=_buyer(x_buyer_id),
+        _shop_repo(request), buyer_id=buyer_id,
         cart_id=cart_id, checked=body.checked))
 
 
 @router.delete("/cart/{cart_id}", summary="删除购物车条目")
 def delete_cart(request: Request, cart_id: int,
-                x_buyer_id: str | None = Buyer) -> dict:
+                buyer_id: int = Buyer) -> dict:
     return _envelope(request, svc.remove_cart(
-        _shop_repo(request), buyer_id=_buyer(x_buyer_id), cart_id=cart_id))
+        _shop_repo(request), buyer_id=buyer_id, cart_id=cart_id))
 
 
 @router.post("/cart/clear", summary="清空指定 SKU 的购物车条目")
 def clear_cart(request: Request, body: CartClearReq,
-               x_buyer_id: str | None = Buyer) -> dict:
+               buyer_id: int = Buyer) -> dict:
     return _envelope(request, svc.clear_cart(
-        _shop_repo(request), buyer_id=_buyer(x_buyer_id), sku_ids=body.sku_ids))
+        _shop_repo(request), buyer_id=buyer_id, sku_ids=body.sku_ids))
 
 
 # ---------------------------------------------------------------------------
@@ -189,17 +180,17 @@ def my_orders(
     status: int | None = Query(default=None, ge=0, le=99),
     page: int = Query(default=1, ge=1),
     size: int = Query(default=10, ge=1, le=50),
-    x_buyer_id: str | None = Buyer,
+    buyer_id: int = Buyer,
 ) -> dict:
     return _envelope(request, svc.list_my_orders(
-        _shop_repo(request), buyer_id=_buyer(x_buyer_id),
+        _shop_repo(request), buyer_id=buyer_id,
         status=status, page=page, size=size))
 
 
 @router.get("/my/orders/{order_no}", summary="我的订单详情（含子单与收件人）")
 def my_order_detail(request: Request, order_no: str,
-                    x_buyer_id: str | None = Buyer) -> dict:
-    buyer_id = _buyer(x_buyer_id)
+                    buyer_id: int = Buyer) -> dict:
+    buyer_id = buyer_id
     order = get_order_for_buyer(request.app.state.repo, order_no=order_no,
                                buyer_id=buyer_id)
     return _envelope(request, order_to_vo(order))

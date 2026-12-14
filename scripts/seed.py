@@ -51,6 +51,13 @@ PLATFORM_USERS = [
     (9001, "U9001", "admin", "admin123", "平台运营"),
 ]
 
+# 买家账号：(id, user_no, 手机号, password, nickname)
+# user_type=1，merchant_id=0（买家不属于任何商户）。用户名就是手机号，
+# 与商家/平台的账号共用 users 表，靠 (username, user_type) 唯一键分域。
+BUYER_USERS = [
+    (8001, "B8001", "13800000001", "buyer2026!", "演示买家"),
+]
+
 # 商家后台账号：(id, user_no, merchant_id, username, password, nickname)
 # 密码只在首次创建时写入，重跑 seed 不会覆盖
 MERCHANT_USERS = [
@@ -318,6 +325,29 @@ def seed(reset: bool = False) -> None:
             )
             platform_created.append((username, pwd))
 
+        buyer_created = []
+        for uid, uno, phone, pwd, nickname in BUYER_USERS:
+            hit = conn.execute(
+                text("SELECT 1 FROM users WHERE username = :u AND user_type = 1"),
+                {"u": phone},
+            ).first()
+            if hit is not None:
+                continue
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO users
+                        (id, user_no, user_type, merchant_id, username,
+                         password_hash, nickname, phone, status, created_at, updated_at)
+                    VALUES (:id, :uno, 1, 0, :u, :ph, :nick, :u, 1, :now, :now)
+                    ON DUPLICATE KEY UPDATE updated_at = :now
+                    """
+                ),
+                {"id": uid, "uno": uno, "u": phone,
+                 "ph": hash_password(pwd), "nick": nickname, "now": now},
+            )
+            buyer_created.append((phone, pwd))
+
     with engine.connect() as conn:
         rows = conn.execute(
             text(
@@ -342,6 +372,12 @@ def seed(reset: bool = False) -> None:
             print(f"  {u} / {p}")
     else:
         print("平台账号已存在，未改动密码")
+    if buyer_created:
+        print("新建买家账号（仅本次打印，请自行保存）：")
+        for u, p in buyer_created:
+            print(f"  {u} / {p}")
+    else:
+        print("买家账号已存在，未改动密码")
 
 
 if __name__ == "__main__":

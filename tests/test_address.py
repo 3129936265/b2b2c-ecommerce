@@ -215,9 +215,10 @@ class AddressApiTest(unittest.TestCase):
         self.assertIsNotNone(row)
         self.assertEqual(row[0], 1)
 
-    def test_addresses_require_buyer_header(self) -> None:
+    def test_addresses_require_buyer_identity(self) -> None:
         r = self.client.get("/api/v1/addresses")
-        self.assertEqual(r.status_code, 400, r.text)
+        self.assertEqual(r.status_code, 401, r.text)
+        self.assertEqual(r.json()["code"], 40101)
 
     def test_update_address_and_keep_default(self) -> None:
         a = self._create_address(receiver_name="旧名字")
