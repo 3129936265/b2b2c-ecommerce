@@ -1,5 +1,8 @@
 # 多商户电商平台（B2B2C）后端
 
+[![CI](https://github.com/3129936265/b2b2c-ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/3129936265/b2b2c-ecommerce/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 FastAPI + MySQL + Redis，多商户拆单、优惠分摊、佣金快照、Outbox 可靠事件、商家后台。
 
 **设计文档**：[`docs/b2b2c-ecommerce-tech-design.html`](docs/b2b2c-ecommerce-tech-design.html)（同目录另有 `.md` 源文）
