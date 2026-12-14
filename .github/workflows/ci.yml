@@ -68,6 +68,13 @@ jobs:
       - name: 建库建表（幂等）
         run: python -m scripts.db_init
 
+      # 少了这一步全套接口测试都会挂：商家/平台/商城/地址测试都依赖种子里的
+      # 账号（m001/m001123、admin/admin123）、类目树和 SPU/SKU。
+      # 空库跑出来的现象是 40301「账号或密码错误」+ 商品不存在，
+      # 且两个 setUpClass 失败会连带吞掉 42 个用例（337 → 295）。
+      - name: 种子数据（商家/类目/SPU/SKU/账号）
+        run: python -m scripts.seed
+
       - name: 检查表数量
         run: |
           python - <<'PY'
