@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import unittest
+import uuid
 from datetime import datetime, timedelta
 
 from sqlalchemy import text
@@ -863,6 +864,9 @@ class AfterSaleMySqlTest(unittest.TestCase):
                          {"m": TEST_MERCHANT})
             conn.execute(text("DELETE FROM order_item WHERE merchant_id = :m"),
                          {"m": TEST_MERCHANT})
+            # 同 test_lifecycle：运单不删就会变成占着唯一键的孤儿
+            conn.execute(text("DELETE FROM sub_order_shipment WHERE merchant_id = :m"),
+                         {"m": TEST_MERCHANT})
             conn.execute(text("DELETE FROM sub_order WHERE merchant_id = :m"),
                          {"m": TEST_MERCHANT})
             conn.execute(text("DELETE po FROM order_receiver r JOIN parent_order po"
@@ -896,7 +900,10 @@ class AfterSaleMySqlTest(unittest.TestCase):
         ok, err, _ = MerchantRepository(_engine).ship_sub_order(
             sub_order_no=sub, merchant_id=TEST_MERCHANT,
             from_statuses=[int(SubStatus.PAID), int(SubStatus.MERCHANT_CONFIRMED)],
-            express_company="顺丰", tracking_no=f"SF{sub[-8:]}",
+            express_company="顺丰",
+            # 运单号用随机串而不是子单号后 8 位：后缀不含日期，跨天会撞全局
+            # 唯一键 uk_tracking(express_company, tracking_no)，见 test_lifecycle 同处说明
+            tracking_no="SF" + uuid.uuid4().hex[:12].upper(),
         )
         self.assertTrue(ok, err)
         return order_no, sub

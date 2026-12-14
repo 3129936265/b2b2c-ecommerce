@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import unittest
+import uuid
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import text
@@ -278,6 +279,11 @@ class SettlementMySqlTest(unittest.TestCase):
                          {"m": TEST_MERCHANT})
             conn.execute(text("DELETE FROM order_item WHERE merchant_id = :m"),
                          {"m": TEST_MERCHANT})
+            # 运单必须先删：sub_order_shipment 对 (express_company, tracking_no)
+            # 是全局唯一键，只删子单会留下孤儿运单长期占着号码，
+            # 后续再用相同尾号发货就报「该运单号已被使用」（实测积累 212 条）。
+            conn.execute(text("DELETE FROM sub_order_shipment WHERE merchant_id = :m"),
+                         {"m": TEST_MERCHANT})
             conn.execute(text("DELETE FROM sub_order WHERE merchant_id = :m"),
                          {"m": TEST_MERCHANT})
             conn.execute(text("DELETE po FROM order_receiver r JOIN parent_order po"
@@ -309,11 +315,15 @@ class SettlementMySqlTest(unittest.TestCase):
         from app.repository.merchant_mysql import MerchantRepository
 
         mrepo = MerchantRepository(_engine)
-        for i, no in enumerate(sub_nos):
+        for no in sub_nos:
             ok, err, _seq = mrepo.ship_sub_order(
                 sub_order_no=no, merchant_id=TEST_MERCHANT,
                 from_statuses=[int(SubStatus.PAID), int(SubStatus.MERCHANT_CONFIRMED)],
-                express_company="顺丰", tracking_no=f"SF{no[-8:]}{i}",
+                express_company="顺丰",
+                # 不能用单号后 8 位拼运单号：那一段不含日期，
+                # PO20261214…004001 与 PO20261213…004001 会拼出同一个
+                # SF004001-1，撞上全局唯一键 uk_tracking(express_company, tracking_no)。
+                tracking_no="SF" + uuid.uuid4().hex[:12].upper(),
             )
             self.assertTrue(ok, err)
 
