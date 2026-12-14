@@ -1099,3 +1099,12 @@ CAS 失败的那个拿到 409，而不是静默成功。
 | `ORDER_EXPIRE_MINUTES` | 15 | 待支付超时（由 `scripts/worker` 扫描关单） |
 | `--audit-hours`（worker 参数） | 48 | 商家审核时限，超时由系统代审 |
 | `--audit-max-amount`（worker 参数） | 100000 | 仅退款自动同意的金额上限（分），超过转人工 |
+
+---
+
+## 许可证
+
+[MIT](LICENSE)。可自由使用、修改、分发，保留版权与许可声明即可。
+
+第三方依赖（FastAPI、SQLAlchemy、PyMySQL、Redis 客户端等）遵循各自协议。
+商品图为 AI 生成示意图，仅用于演示，不涉及真实品牌；`web/img/products/_raw/` 源图不入库。
