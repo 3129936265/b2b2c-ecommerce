@@ -94,6 +94,10 @@ def _build_state():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 第一件事就是查生产配置：默认密钥 + mock 支付开着就拒绝启动。
+    # 放在建池之前，失败时不留下半开的连接，错误信息也不被 DB 报错盖掉。
+    settings.assert_production_safe()
+
     (app.state.repo, app.state.merchant_repo, app.state.flash_repo,
      app.state.shop_repo, app.state.platform_repo) = _build_state()
     app.state.boot_at = datetime.now().isoformat(timespec="seconds")
