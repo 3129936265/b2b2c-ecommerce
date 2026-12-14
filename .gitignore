@@ -11,3 +11,6 @@ htmlcov/
 # 本地临时产物（探针/截图/压测日志）
 _run/
 _smoke/
+
+# 商品图原始素材（生成用，运行时引用 web/img/products/p*.jpg）
+web/img/products/_raw/
